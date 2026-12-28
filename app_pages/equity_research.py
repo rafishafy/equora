@@ -20,7 +20,9 @@ from src.equity_research import (
 )
 from src.pipeline import get_active_analysis
 from src.ui_components import (
+    hl,
     render_card_header,
+    render_insight_paragraph,
     render_obscura_footer,
     render_pixel_cloud_divider,
     render_stock_header,
@@ -324,12 +326,20 @@ val_headline, val_desc = rating_plain_map.get(
 )
 
 with verdict_slot:
+    upside_tone = "green" if valuation["blended_upside_pct"] >= 0 else "red"
     with st.container(border=True, key="card_er_verdict"):
-        render_card_header(f"Apakah harganya wajar? {val_headline}", "trophy")
-        st.markdown(
-            f"{val_desc} Harga saat ini **{format_currency(last_px, curr)}**, sedangkan target nilai wajar gabungan "
-            f"12 bulan berada di **{format_currency(valuation['blended_target'], curr)}** "
-            f"({valuation['blended_upside_pct']:+.1f}% terhadap harga pasar)."
+        render_card_header(
+            "Apakah harganya wajar?",
+            "trophy",
+            highlight=val_headline,
+            highlight_tone=valuation["rating_color"],
+        )
+        upside_txt = f"{valuation['blended_upside_pct']:+.1f}% vs pasar"
+        render_insight_paragraph(
+            f"{val_desc} Harga saat ini {hl(format_currency(last_px, curr), 'ink')}, "
+            f"sedangkan target nilai wajar gabungan 12 bulan berada di "
+            f"{hl(format_currency(valuation['blended_target'], curr), 'blue')} "
+            f"({hl(upside_txt, upside_tone)})."
         )
 
         v1, v2, v3, v4 = st.columns(4)
@@ -395,12 +405,12 @@ with st.container(border=True, key="card_er_thesis"):
     b_col, r_col = st.columns(2)
     with b_col:
         with st.container(border=True, height="stretch", key="subcard_er_bull"):
-            st.markdown("**Potensi Penggerak Naik (Bull Case)**")
+            st.markdown("**:green[Potensi Penggerak Naik (Bull Case)]**")
             for item in thesis["bull_catalysts"]:
                 st.markdown(f"- {item}")
     with r_col:
         with st.container(border=True, height="stretch", key="subcard_er_bear"):
-            st.markdown("**Risiko yang Perlu Diwaspadai (Bear Case)**")
+            st.markdown("**:red[Risiko yang Perlu Diwaspadai (Bear Case)]**")
             for item in thesis["key_risks"]:
                 st.markdown(f"- {item}")
 

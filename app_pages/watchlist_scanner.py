@@ -10,8 +10,10 @@ from src.constants import SCANNER_WATCHLISTS
 from src.data_loader import normalize_ticker
 from src.pipeline import run_quick_scan_ticker
 from src.ui_components import (
+    hl,
     inject_obscura_theme,
     render_card_header,
+    render_insight_paragraph,
     render_obscura_footer,
     render_section_intro,
 )
@@ -22,7 +24,7 @@ render_section_intro(
     "PENCARI SAHAM OTOMATIS",
     "Bandingkan Banyak Saham",
     "Sekaligus",
-    "Pilih daftar saham populer atau ketik kode saham incaran Anda. Equora langsung meranking potensi naik, risiko, dan rekomendasinya.",
+    "Pilih daftar saham populer atau ketik kode saham incaran Anda. Equora Research langsung meranking potensi naik, risiko, dan rekomendasinya.",
 )
 
 with st.container(border=True, key="card_sc_ctrl"):
@@ -90,10 +92,24 @@ if saved_results:
             "Klik **Mulai pindai daftar saham** untuk memperbarui sesuai pilihan baru."
         )
 
-    # 4-card Paper-White Summary Row
+    # Highlighted quick takeaway + 4-card Paper-White Summary Row
     top_row = scan_df.iloc[0]
+    top_ret = float(top_row["Potensi (%)"])
+    top_tone = "green" if top_ret >= 0 else "red"
     avg_upside = float(scan_df["Potensi (%)"].mean())
     buy_cnt = int((scan_df["Keputusan"].isin(["Layak Swing Buy", "Accumulate", "Accumulate on Weakness"])).sum())
+
+    with st.container(border=True, key="card_sc_summary"):
+        render_card_header(
+            "Sorotan hasil pemindaian:",
+            highlight=f"{top_row['Ticker']} ({top_ret:+.2f}%)",
+            highlight_tone=top_tone,
+        )
+        render_insight_paragraph(
+            f"Dari {hl(f'{len(scan_df)} saham', 'ink')} yang diperiksa untuk {hl(f'{last_h} hari kerja', 'blue')}, "
+            f"potensi tertinggi saat ini dipegang {hl(str(top_row['Ticker']), top_tone)} "
+            f"({hl(f'{top_ret:+.2f}%', top_tone)}) dengan {hl(f'{buy_cnt} kandidat layak pantau', 'green')}."
+        )
 
     s1, s2, s3, s4 = st.columns(4)
     with s1.container(border=True, height="stretch", key="card_sc_kpi_1"):

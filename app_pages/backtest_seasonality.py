@@ -12,7 +12,9 @@ from src.charts import (
 )
 from src.pipeline import get_active_analysis
 from src.ui_components import (
+    hl,
     render_card_header,
+    render_insight_paragraph,
     render_obscura_footer,
     render_pixel_cloud_divider,
     render_section_intro,
@@ -30,7 +32,7 @@ ens_m = bt["ensemble_metrics"]
 render_stock_header(
     res,
     "AKURASI & POLA BULANAN",
-    f"Seberapa bisa dipercaya tebakan model Equora untuk {ticker} di masa lalu, dan bulan apa saham ini biasanya naik atau turun.",
+    f"Seberapa bisa dipercaya tebakan model Equora Research untuk {ticker} di masa lalu, dan bulan apa saham ini biasanya naik atau turun.",
 )
 
 raw_regime = str(hurst.get("regime", "Campuran")).lower()
@@ -42,12 +44,22 @@ else:
     gaya_gerak, gaya_sub = "Campuran", "Adaptif tren & ayunan"
 
 # Unified Honesty Report + 4 Clean Borderless KPIs
+acc_tone = "green" if ens_m.directional_accuracy >= 55.0 else "blue"
+cov_tone = "green" if 70.0 <= ens_m.coverage_80 <= 90.0 else "orange"
 with st.container(border=True, key="card_bt_report"):
-    render_card_header("Uji kejujuran akurasi di masa lalu", "shield")
-    st.markdown(
-        f"Kami memutar balik waktu dan menguji gabungan model sebanyak **{bt['n_folds']} kali** tanpa boleh mengintip data masa depan. "
-        f"Model berhasil menebak arah naik/turun sebesar **{ens_m.directional_accuracy:.1f}%**, dengan rata-rata selisih harga "
-        f"hanya **{ens_m.mape:.2f}%** dan **{ens_m.coverage_80:.1f}%** harga asli jatuh di dalam pita rentang wajar (target ideal: ~80%)."
+    render_card_header(
+        "Uji kejujuran akurasi:",
+        "shield",
+        highlight=f"{ens_m.directional_accuracy:.1f}% Tepat Arah",
+        highlight_tone=acc_tone,
+    )
+    folds_txt = f"{bt['n_folds']} kali uji historis"
+    render_insight_paragraph(
+        f"Kami memutar balik waktu dan menguji gabungan model sebanyak {hl(folds_txt, 'ink')} "
+        f"tanpa boleh mengintip data masa depan. Hasilnya: ketepatan tebak arah mencapai "
+        f"{hl(f'{ens_m.directional_accuracy:.1f}%', acc_tone)}, rata-rata selisih harga hanya "
+        f"{hl(f'{ens_m.mape:.2f}%', 'blue')}, dan {hl(f'{ens_m.coverage_80:.1f}% harga asli', cov_tone)} "
+        "jatuh di dalam pita rentang wajar (target ideal sekitar 80%)."
     )
     b1, b2, b3, b4 = st.columns(4)
     b1.metric(
@@ -109,17 +121,25 @@ render_section_intro(
 
 # Monthly Seasonality Summary + Charts
 with st.container(border=True, key="card_bt_seas_intro"):
-    render_card_header("Kalender kebiasaan bulanan (Januari s/d Desember)")
+    render_card_header(
+        "Kalender kebiasaan bulanan:",
+        highlight=f"Pola {seas['label']}",
+        highlight_tone=seas["badge_color"],
+    )
     best_txt = ", ".join(seas["best_months"]) if seas["best_months"] else "-"
     worst_txt = ", ".join(seas["worst_months"]) if seas["worst_months"] else "-"
     with st.container(horizontal=True):
         st.badge(
-            f"Sifat musiman: {seas['label']} (Skor {seas['strength_score']:.2f})",
+            f"Skor musiman: {seas['strength_score']:.2f}",
             color=seas["badge_color"],
         )
         st.badge(f"Sering hijau: {best_txt}", color="green")
         st.badge(f"Sering koreksi: {worst_txt}", color="red")
-    st.markdown(seas["summary"])
+    render_insight_paragraph(
+        f"Bulan terbaik secara historis: {hl(best_txt, 'green')} &bull; "
+        f"Bulan paling sering koreksi: {hl(worst_txt, 'red')}. "
+        f"{seas['summary']}"
+    )
 
 col_b, col_h = st.columns(2)
 with col_b:

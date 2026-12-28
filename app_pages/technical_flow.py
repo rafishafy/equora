@@ -8,7 +8,9 @@ from src.charts import build_cmf_volume_option, build_macd_option, build_rsi_opt
 from src.data_loader import format_currency
 from src.pipeline import get_active_analysis
 from src.ui_components import (
+    hl,
     render_card_header,
+    render_insight_paragraph,
     render_obscura_footer,
     render_pixel_cloud_divider,
     render_section_intro,
@@ -110,10 +112,20 @@ elif "Distribusi" in obv_raw:
 else:
     obv_short, obv_delta, obv_color, obv_arrow = "Seimbang", "OBV mendatar", "off", "off"
 
+flow_tone = flow["badge_color"] if flow["badge_color"] in ("green", "red", "blue", "orange") else "ink"
 with st.container(border=True, key="card_tf_flow"):
-    render_card_header("Apakah investor besar sedang belanja atau jualan?", "coin")
-    st.badge(flow["status"], color=flow["badge_color"])
-    st.markdown(flow["explanation"])
+    render_card_header(
+        "Arus uang investor besar:",
+        "coin",
+        highlight=flow["status"],
+        highlight_tone=flow["badge_color"],
+    )
+    cmf_txt = f"{flow['cmf_20']:+.3f}"
+    render_insight_paragraph(
+        f"Status utama: {hl(flow['status'], flow_tone)} &bull; "
+        f"Skor arus uang CMF-20: {hl(cmf_txt, 'blue')}. "
+        f"{flow['explanation']}"
+    )
 
     f1, f2, f3, f4 = st.columns(4)
     f1.metric(
@@ -199,12 +211,16 @@ with sr_col:
 
 with mac_col:
     with st.container(border=True, height="stretch", key="card_tf_macro"):
-        render_card_header("Cuaca pasar & pengaruh aset ekonomi global")
+        render_card_header(
+            "Cuaca pasar & ekonomi global:",
+            highlight=macro["regime"].split(" / ")[0],
+            highlight_tone=macro["regime_color"],
+        )
         with st.container(horizontal=True):
             st.badge(f"{macro['benchmark_label']}: {macro['regime']}", color=macro["regime_color"])
             if macro["beta"] is not None:
                 st.badge(f"Sensitivitas pasar (Beta): {macro['beta']:.2f}x", color="blue")
-        st.markdown(macro["regime_detail"])
+        render_insight_paragraph(macro["regime_detail"])
         st.caption(
             "Korelasi mendekati +1.00 = bergerak searah • Mendekati -1.00 = bergerak berlawanan • Dekat 0 = tidak terlalu berkaitan."
         )

@@ -9,7 +9,9 @@ from src.charts import build_ownership_donut_option
 from src.data_loader import format_currency
 from src.pipeline import get_active_analysis
 from src.ui_components import (
+    hl,
     render_card_header,
+    render_insight_paragraph,
     render_obscura_footer,
     render_pixel_cloud_divider,
     render_stock_header,
@@ -62,7 +64,12 @@ with m4.container(border=True, height="stretch", key="card_pn_kpi_4"):
 
 # Company Identity & Highlights Card
 with st.container(border=True, key="card_pn_id"):
-    render_card_header("Perusahaan ini milik siapa & apa keunggulannya?", "building")
+    render_card_header(
+        "Pemilik utama:",
+        "building",
+        highlight=fund["owner_group"],
+        highlight_tone="blue",
+    )
     id_table = {
         "Nama Perusahaan": fund["company_name"],
         "Grup / Pemilik Utama": fund["owner_group"],
@@ -76,7 +83,11 @@ with st.container(border=True, key="card_pn_id"):
 
     st.markdown("**Fakta penting & keunggulan bisnis:**")
     for insight in fund.get("insights", []):
-        st.markdown(f"- {insight}")
+        if ":" in insight:
+            head_part, rest_part = insight.split(":", 1)
+            st.markdown(f"- **{head_part.strip()}:**{rest_part}")
+        else:
+            st.markdown(f"- **{insight}**")
 
     if fund.get("summary"):
         with st.expander("Baca deskripsi lengkap profil bisnis perusahaan"):
@@ -126,12 +137,19 @@ render_pixel_cloud_divider()
 
 # Live News & Sentiment Feed
 with st.container(border=True, key="card_pn_news"):
-    render_card_header("Suasana berita terkini")
+    render_card_header(
+        "Suasana berita terkini:",
+        highlight=sentiment["overall_label"],
+        highlight_tone=sentiment["badge_color"],
+    )
     mood_word = sentiment["overall_label"].split(" ")[0]
-    st.markdown(
-        f"Secara keseluruhan, suasana berita terbaru bernada **{sentiment['overall_label']}** "
-        f"({sentiment['bullish_count']} berita positif, {sentiment['neutral_count']} netral, dan "
-        f"{sentiment['bearish_count']} berita negatif)."
+    sent_tone = sentiment["badge_color"] if sentiment["badge_color"] in ("green", "red", "blue", "orange") else "ink"
+    bull_txt = f"{sentiment['bullish_count']} berita positif"
+    neut_txt = f"{sentiment['neutral_count']} netral"
+    bear_txt = f"{sentiment['bearish_count']} berita negatif"
+    render_insight_paragraph(
+        f"Secara keseluruhan, suasana berita terbaru bernada {hl(sentiment['overall_label'], sent_tone)}: "
+        f"tercatat {hl(bull_txt, 'green')}, {hl(neut_txt, 'ink')}, dan {hl(bear_txt, 'red')}."
     )
 
     n1, n2, n3, n4 = st.columns(4)

@@ -1,1 +1,1 @@
-"""Equora: Stock Forecast, Decision & Equity Research Suite."""
+"""Equora Research: Stock Forecast, Decision & Equity Research Suite."""

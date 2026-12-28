@@ -835,7 +835,7 @@ def generate_research_report_exports(
 
 ---
 
-*Disclaimer: Laporan ini dihasilkan otomatis oleh Equora untuk keperluan riset edukasi & kompetisi equity research, bukan saran investasi berlisensi.*
+*Disclaimer: Laporan ini dihasilkan otomatis oleh Equora Research untuk keperluan riset edukasi & kompetisi equity research, bukan saran investasi berlisensi.*
 """
 
     bulls_html = "".join(f"<li>{html.escape(b)}</li>" for b in bulls)
@@ -906,7 +906,7 @@ def generate_research_report_exports(
   {sens_table_html}
 
   <div class="footer">
-    Dibuat dengan Equora (Forecast &amp; Equity Research Intelligence Suite). Gunakan <strong>Ctrl+P &rarr; Save as PDF</strong> untuk ekspor PDF laporan lomba. Bukan saran investasi berlisensi.
+    Dibuat dengan Equora Research (Forecast &amp; Equity Research Intelligence Suite). Gunakan <strong>Ctrl+P &rarr; Save as PDF</strong> untuk ekspor PDF laporan lomba. Bukan saran investasi berlisensi.
   </div>
 </body>
 </html>"""

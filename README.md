@@ -1,4 +1,4 @@
-# Equora: Forecast Saham, Keputusan Swing & Equity Research Suite
+# Equora Research: Forecast Saham, Keputusan Swing & Equity Research Suite
 
 Platform web berbasis **Python + Streamlit (Cloud-Paper Light Mode)** yang ramah dibaca orang awam sekaligus lengkap untuk kebutuhan **lomba Equity Research**, mencakup saham **Indonesia (IDX)** dan **Global/US**. Seluruh data harga historis, profil fundamental, berita terkini, dan indikator makro ditarik **otomatis** tanpa perlu upload CSV manual.
 

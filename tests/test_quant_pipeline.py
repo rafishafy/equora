@@ -500,7 +500,7 @@ def test_zero_em_dashes_and_seamless_white_theme_config():
     assert "Jersey 10" in cfg
     assert "Manrope" in cfg
 
-    from src.ui_components import _PIXEL_ICON_GRIDS, PIXEL_ICON_KEYS, pixel_icon_uri
+    from src.ui_components import _PIXEL_ICON_GRIDS, PIXEL_ICON_KEYS, hl, pixel_icon_uri
 
     assert len(PIXEL_ICON_KEYS) >= 7
     for key in PIXEL_ICON_KEYS:
@@ -508,3 +508,8 @@ def test_zero_em_dashes_and_seamless_white_theme_config():
         assert grid[0][0] == "." and grid[0][-1] == "."  # frameless silhouette, zero square border box
         uri = pixel_icon_uri(key)
         assert uri.startswith("data:image/png;base64,") and len(uri) > 120
+
+    assert "equora-hl-green" in hl("Layak Beli", "green")
+    assert "&amp;" in hl("A & B", "blue")
+    assert "Equora Research" in (root / "streamlit_app.py").read_text(encoding="utf-8")
+    assert "Equora Research" in (root / "src" / "ui_components.py").read_text(encoding="utf-8")

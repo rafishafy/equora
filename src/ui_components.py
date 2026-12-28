@@ -56,19 +56,85 @@ _OBSCURA_CSS = """
 
 /* Level 2: Soft sky-washed inner panels (never stack shadows) */
 [class*="st-key-subcard_"] {
-  background-color: #F6FAFE !important;
-  border: 1px solid #D5E6F6 !important;
+  background-color: #EAF4FE !important;
+  border: 1px solid #C5DEF5 !important;
   border-radius: 12px !important;
   padding: 14px 16px !important;
   box-shadow: none !important;
 }
 
-/* Ensure Vega sparklines & Altair charts blend seamlessly on white cards */
+/* Ensure Vega SVG sparklines & Altair charts blend seamlessly on BOTH white cards and blue subcards */
 [data-testid="stMetricChart"],
 [data-testid="stVegaLiteChart"],
-.vega-embed {
+.vega-embed,
+[data-testid="stMetricChart"] svg,
+[data-testid="stMetricChart"] svg.marks,
+[data-testid="stVegaLiteChart"] svg,
+.vega-embed svg {
   background: transparent !important;
+  background-color: transparent !important;
 }
+
+[data-testid="stMetricChart"] svg rect.background,
+[data-testid="stMetricChart"] svg path.background,
+[data-testid="stVegaLiteChart"] svg rect.background,
+[data-testid="stVegaLiteChart"] svg path.background,
+.vega-embed svg rect.background,
+.vega-embed svg path.background {
+  fill: transparent !important;
+}
+
+/* Semantic inline insight highlights for effortless scanning */
+.equora-insight-p {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.68;
+  color: #232629;
+  margin: 6px 0 4px 0;
+}
+
+.equora-hl-green {
+  color: #065F46;
+  background: #ECFDF5;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.equora-hl-red {
+  color: #9F1239;
+  background: #FFF1F2;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.equora-hl-blue {
+  color: #1E40AF;
+  background: #EFF6FF;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.equora-hl-orange {
+  color: #B8370B;
+  background: #FFF0EA;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.equora-hl-ink {
+  color: #101828;
+  font-weight: 700;
+}
+
+.equora-title-green { color: #047857; }
+.equora-title-red { color: #BE123C; }
+.equora-title-blue { color: #1D4ED8; }
+.equora-title-orange { color: #DF4712; }
+.equora-title-gray { color: #475467; }
 
 [data-testid="stMetricValue"] {
   font-variant-numeric: tabular-nums;
@@ -174,11 +240,12 @@ _OBSCURA_CSS = """
 
 .equora-sidebar-name {
   font-family: 'Jersey 10', ui-sans-serif, system-ui, sans-serif;
-  font-size: 36px;
-  line-height: 0.9;
+  font-size: 30px;
+  line-height: 0.95;
   color: #232629;
   font-weight: 400;
   margin: 0;
+  white-space: nowrap;
 }
 
 /* Obscura macOS window chrome bar inside hero card */
@@ -631,35 +698,51 @@ def _living_ticker_bot_img(mood: str) -> str:
     )
     uri = _render_pixel_png_uri(bot_grid, palette, scale=4)
     return (
-        '<div class="equora-bot-bob" title="Maskot status Equora">'
+        '<div class="equora-bot-bob" title="Maskot status Equora Research">'
         f'<img src="{uri}" width="64" height="64" '
         'style="image-rendering:pixelated; display:block;" alt="" />'
         "</div>"
     )
 
 
+def hl(text: str, tone: str = "ink") -> str:
+    """Wrap a core insight phrase in a clean bold semantic highlight span."""
+    valid_tone = tone if tone in ("green", "red", "blue", "orange", "ink") else "ink"
+    return f'<span class="equora-hl-{valid_tone}">{html.escape(str(text))}</span>'
+
+
+def render_insight_paragraph(html_content: str) -> None:
+    """Render a clean Manrope insight paragraph containing semantic hl(...) spans."""
+    st.html(f'<p class="equora-insight-p">{html_content}</p>')
+
+
 def friendly_verdict(verdict: str) -> tuple[str, str]:
-    """Translate technical swing verdicts into clear, everyday Indonesian advice."""
+    """Translate technical swing verdicts into clear, everyday Indonesian advice (HTML-highlighted)."""
     mapping: dict[str, tuple[str, str]] = {
         "Layak Swing Buy": (
             "Layak Dibeli Bertahap",
-            "Sinyal prediksi, tren harga, dan risiko cukup mendukung untuk mulai beli secara bertahap dengan tetap memasang batas pengaman.",
+            f"Sinyal prediksi, tren harga, dan risiko mendukung untuk {hl('mulai beli secara bertahap', 'green')} "
+            f"dengan tetap memasang {hl('batas pengaman (Stop Loss)', 'ink')}.",
         ),
         "Accumulate on Weakness": (
             "Cicil Saat Harga Turun Sedikit",
-            "Prospeknya masih cukup baik, tetapi lebih aman menunggu harga agak turun mendekati lantai penahan sebelum membeli.",
+            f"Prospeknya masih cukup baik, tetapi lebih aman {hl('menunggu harga turun mendekati lantai penahan', 'blue')} "
+            "sebelum mulai mencicil beli.",
         ),
         "Wait & See (Waspada Pullback)": (
             "Tunggu Dulu (Rawan Turun Sebentar)",
-            "Arah jangka pendek masih berpeluang naik, namun ada tanda harga sudah cukup tinggi atau kurang didukung arus uang sehingga rawan turun dulu.",
+            f"Arah jangka pendek masih berpeluang naik, namun harga {hl('rawan turun sementara (pullback)', 'orange')} "
+            "karena posisi sudah cukup tinggi atau arus uang melemah.",
         ),
         "Wait & See (Netral)": (
             "Pantau Dulu (Belum Ada Arah Kuat)",
-            "Sinyal naik dan turun sedang seimbang. Lebih tenang menunggu arah baru yang lebih jelas sebelum masuk.",
+            f"Sinyal naik dan turun sedang seimbang, sehingga lebih tenang {hl('menunggu arah baru yang lebih jelas', 'orange')} "
+            "sebelum masuk.",
         ),
         "Rawan Koreksi / Hindari": (
             "Sebaiknya Hindari Dulu (Rawan Turun)",
-            "Tekanan penurunan dan risiko jangka pendek lebih besar daripada peluang naiknya. Prioritaskan melindungi modal Anda.",
+            f"Tekanan penurunan dan risiko jangka pendek lebih besar daripada peluang naiknya. "
+            f"{hl('Prioritaskan melindungi modal Anda dulu.', 'red')}",
         ),
     }
     return mapping.get(
@@ -702,12 +785,12 @@ def friendly_regime_badges(res: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def render_sidebar_brand() -> None:
-    """Render frameless 8-bit candlestick silhouette + Jersey 10 Equora brand lockup."""
+    """Render frameless 8-bit candlestick silhouette + Jersey 10 Equora Research brand lockup."""
     st.html(
         f"""
         <div class="equora-sidebar-brand">
-          {pixel_icon_img("brand", size=30)}
-          <div class="equora-sidebar-name">Equora</div>
+          {pixel_icon_img("brand", size=28)}
+          <div class="equora-sidebar-name">Equora Research</div>
         </div>
         """
     )
@@ -717,16 +800,21 @@ def render_card_header(
     title: str,
     icon_key: str | None = None,
     subtitle: str | None = None,
+    highlight: str | None = None,
+    highlight_tone: str = "orange",
 ) -> None:
-    """Render Jersey 10 card title, with an optional frameless pixel silhouette used sparingly."""
+    """Render Jersey 10 card title with optional semantic highlight phrase and frameless pixel silhouette."""
     sub_html = f'<p class="equora-card-sub">{html.escape(subtitle)}</p>' if subtitle else ""
+    tone = highlight_tone if highlight_tone in ("green", "red", "blue", "orange", "gray") else "orange"
+    hl_html = f' <span class="equora-title-{tone}">{html.escape(highlight)}</span>' if highlight else ""
+    title_html = f"{html.escape(title)}{hl_html}"
     if icon_key:
         st.html(
             f"""
             <div class="equora-card-head">
               <div class="equora-card-icon">{pixel_icon_img(icon_key, size=28)}</div>
               <div>
-                <div class="equora-card-title">{html.escape(title)}</div>
+                <div class="equora-card-title">{title_html}</div>
                 {sub_html}
               </div>
             </div>
@@ -736,7 +824,7 @@ def render_card_header(
         st.html(
             f"""
             <div class="equora-card-head-plain">
-              <div class="equora-card-title">{html.escape(title)}</div>
+              <div class="equora-card-title">{title_html}</div>
               {sub_html}
             </div>
             """
@@ -858,7 +946,7 @@ def render_obscura_footer() -> None:
         f"""
         <div class="equora-footer">
           <div>
-            <div class="equora-footer-brand">Equora</div>
+            <div class="equora-footer-brand">Equora Research</div>
             <p class="equora-footer-note">
               Data harga, laporan keuangan, dan berita ditarik otomatis dari Yahoo Finance serta Google News RSS.
               Dashboard ini dibuat untuk membantu belajar saham, rencana swing trading, dan persiapan lomba Equity Research,

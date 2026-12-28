@@ -11,7 +11,9 @@ from src.decision_engine import calculate_position_sizing
 from src.pipeline import get_active_analysis
 from src.ui_components import (
     friendly_verdict,
+    hl,
     render_card_header,
+    render_insight_paragraph,
     render_obscura_footer,
     render_pixel_cloud_divider,
     render_section_intro,
@@ -50,9 +52,15 @@ render_stock_header(
     f"Panduan sederhana untuk memahami arah gerak saham {ticker} dalam {horizon} hari kerja bursa ke depan.",
 )
 
-# Plain-Language Executive Summary Card (with 8-bit pixel bulb icon + Jersey 10 title)
+# Plain-Language Executive Summary Card (highlighted semantic verdict + bold colored core insights)
+ret_tone = "green" if expected_ret >= 0 else "red"
 with st.container(border=True, key="card_ov_story"):
-    render_card_header(f"Kesimpulan cepat: {verdict_plain}", "bulb")
+    render_card_header(
+        "Kesimpulan cepat:",
+        "bulb",
+        highlight=verdict_plain,
+        highlight_tone=decision["verdict_color"],
+    )
     with st.container(horizontal=True):
         st.badge(
             f"Risiko: {decision['risk_level']} ({decision['risk_score']:.0f}/100)",
@@ -62,11 +70,12 @@ with st.container(border=True, key="card_ov_story"):
             f"Gejolak harga: {decision['vol_ann_pct']:.1f}%/tahun",
             color="gray",
         )
-    st.markdown(
-        f"{verdict_story} Dalam {horizon} hari kerja bursa ke depan, gabungan model memperkirakan "
-        f"harga {ticker} bergerak ke sekitar **{format_currency(target_end, curr)}** "
-        f"({expected_ret:+.2f}% dari harga saat ini), dengan rentang wajar (8 dari 10 kemungkinan) "
-        f"antara **{format_currency(lo_end, curr)}** sampai **{format_currency(hi_end, curr)}**."
+    render_insight_paragraph(
+        f"{verdict_story} Dalam {hl(f'{horizon} hari kerja bursa', 'ink')} ke depan, "
+        f"gabungan model Equora Research memperkirakan harga {hl(ticker, 'ink')} bergerak ke kisaran "
+        f"{hl(f'{format_currency(target_end, curr)} ({expected_ret:+.2f}%)', ret_tone)}, "
+        f"dengan rentang wajar (8 dari 10 kemungkinan) antara "
+        f"{hl(f'{format_currency(lo_end, curr)} sampai {format_currency(hi_end, curr)}', 'blue')}."
     )
 
 # Top KPI Row: 4 Equal-Height Paper-White cards with seamless white sparklines
@@ -226,7 +235,7 @@ render_section_intro(
     "SIMULASI MODAL ANDA",
     "Panduan Beli/Jual &",
     "Kalkulator Lot Aman",
-    "Masukkan modal dan batas rugi yang Anda sanggup tanggung agar Equora otomatis menghitung jumlah lot maksimal yang aman.",
+    "Masukkan modal dan batas rugi yang Anda sanggup tanggung agar Equora Research otomatis menghitung jumlah lot maksimal yang aman.",
 )
 
 # Live Interactive Trade Plan & Capital / Lot Simulator
@@ -316,10 +325,11 @@ with col_calc:
             help="Perkiraan keuntungan jika harga berhasil mencapai Target Jual Untung 1.",
             border=False,
         )
-        st.caption(
-            f"Total dana terpakai: **{format_currency(sizing['position_value'], curr)}** "
-            f"({sizing['capital_used_pct']:.1f}% dari modal) • "
-            f"Anggaran risiko Anda: {format_currency(sizing['risk_budget'], curr)}."
+        cap_used_txt = f"{sizing['capital_used_pct']:.1f}% modal"
+        render_insight_paragraph(
+            f"Total dana terpakai: {hl(format_currency(sizing['position_value'], curr), 'blue')} "
+            f"({hl(cap_used_txt, 'ink')}) &bull; "
+            f"Batas anggaran risiko Anda: {hl(format_currency(sizing['risk_budget'], curr), 'orange')}."
         )
 
 # What-If Scenarios & Market Drop Stress Test

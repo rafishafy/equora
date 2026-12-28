@@ -1,4 +1,4 @@
-"""Equora: Panduan Prediksi Saham, Keputusan Swing & Equity Research (Entrypoint)."""
+"""Equora Research: Panduan Prediksi Saham, Keputusan Swing & Equity Research (Entrypoint)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from src.constants import IDX_PRESETS, US_PRESETS
 from src.ui_components import inject_obscura_theme, render_sidebar_brand
 
 st.set_page_config(
-    page_title="Equora | Prediksi Saham & Equity Research",
+    page_title="Equora Research | Prediksi Saham & Valuasi",
     page_icon=":material/candlestick_chart:",
     layout="wide",
 )

@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================================
-echo   Equora - Forecast, Swing Decision ^& Equity Research
+echo   Equora Research - Forecast, Swing Decision ^& Equity Research
 echo ============================================================
 echo.
 
@@ -24,7 +24,7 @@ if not exist ".venv\Scripts\python.exe" (
     )
 )
 
-echo Menjalankan Equora di http://localhost:8501 ...
+echo Menjalankan Equora Research di http://localhost:8501 ...
 echo (Tekan Ctrl+C di jendela ini untuk menghentikan server)
 echo.
 ".venv\Scripts\python.exe" -m streamlit run streamlit_app.py
