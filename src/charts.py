@@ -1,4 +1,4 @@
-"""Theme-consistent ECharts & Altair chart builders for Equora (Dark Mode)."""
+"""High-contrast Light Mode ECharts & Altair chart builders for Equora."""
 
 from __future__ import annotations
 
@@ -10,19 +10,24 @@ import pandas as pd
 
 from src.models.base import ForecastResult
 
-UP_COLOR = "#34D399"
-DOWN_COLOR = "#F87171"
-BLUE_COLOR = "#60A5FA"
-VIOLET_COLOR = "#A78BFA"
-YELLOW_COLOR = "#FBBF24"
-ORANGE_COLOR = "#FB923C"
-SLATE_COLOR = "#94A3B8"
+# WCAG AA non-clashing semantic palette for #FFFFFF cards over #E3F1FE Cloud Mist canvas
+UP_COLOR = "#059669"
+UP_TEXT_COLOR = "#047857"
+DOWN_COLOR = "#E11D48"
+DOWN_TEXT_COLOR = "#BE123C"
+BLUE_COLOR = "#1D4ED8"
+TEAL_COLOR = "#0284C7"
+VIOLET_COLOR = "#6D28D9"
+YELLOW_COLOR = "#B45309"
+ORANGE_COLOR = "#DF4712"
+SLATE_COLOR = "#475467"
 
-_DARK_TOOLTIP_STYLE: dict[str, Any] = {
-    "backgroundColor": "#0F172A",
-    "borderColor": "#334155",
+_LIGHT_TOOLTIP_STYLE: dict[str, Any] = {
+    "backgroundColor": "#FFFFFF",
+    "borderColor": "#CBD5E1",
     "borderWidth": 1,
-    "textStyle": {"color": "#F1F5F9", "fontSize": 12},
+    "textStyle": {"color": "#101828", "fontSize": 12},
+    "extraCssText": "box-shadow: 0 8px 24px rgba(15, 34, 52, 0.10); border-radius: 8px;",
 }
 
 
@@ -37,7 +42,7 @@ def build_candlestick_forecast_option(
     show_models: bool = False,
     hist_bars: int = 130,
 ) -> dict[str, Any]:
-    """Build TradingView-style 2-pane (Candlestick+Forecast & Volume) ECharts option with zero nulls in OHLC/Volume."""
+    """Build TradingView-style 2-pane (Candlestick+Forecast & Volume) ECharts option for Light Mode."""
     hist = feat_df.tail(min(len(feat_df), hist_bars)).copy()
     hist_dates = [pd.Timestamp(d).strftime("%Y-%m-%d") for d in hist.index]
     fut_dates = [pd.Timestamp(d).strftime("%Y-%m-%d") for d in ensemble_fc.dates]
@@ -63,9 +68,9 @@ def build_candlestick_forecast_option(
         {
             "value": int(max(0.0, float(r["Volume"]))),
             "itemStyle": {
-                "color": "rgba(52, 211, 153, 0.55)"
+                "color": "rgba(5, 150, 105, 0.45)"
                 if float(r["Close"]) >= float(r["Open"])
-                else "rgba(248, 113, 113, 0.55)"
+                else "rgba(225, 29, 72, 0.42)"
             },
         }
         for _, r in hist.iterrows()
@@ -86,7 +91,7 @@ def build_candlestick_forecast_option(
 
     series: list[dict[str, Any]] = [
         {
-            "name": "Harga (OHLC)",
+            "name": "Harga Harian",
             "type": "candlestick",
             "xAxisIndex": 0,
             "yAxisIndex": 0,
@@ -94,32 +99,32 @@ def build_candlestick_forecast_option(
             "itemStyle": {
                 "color": UP_COLOR,
                 "color0": DOWN_COLOR,
-                "borderColor": UP_COLOR,
-                "borderColor0": DOWN_COLOR,
+                "borderColor": UP_TEXT_COLOR,
+                "borderColor0": DOWN_TEXT_COLOR,
             },
             "markLine": {
                 "symbol": ["none", "none"],
                 "silent": True,
-                "lineStyle": {"type": "dashed", "width": 1},
-                "label": {"position": "insideEndTop", "fontSize": 10},
+                "lineStyle": {"type": "dashed", "width": 1.2},
+                "label": {"position": "insideStartTop", "fontSize": 10, "fontWeight": 600},
                 "data": [
                     {
                         "yAxis": round(float(sr_info["nearest_support"]), 2),
                         "name": "Support",
-                        "lineStyle": {"color": UP_COLOR, "opacity": 0.72},
-                        "label": {"formatter": "S1: {c}", "color": UP_COLOR},
+                        "lineStyle": {"color": UP_TEXT_COLOR, "opacity": 0.78},
+                        "label": {"formatter": "Lantai S1: {c}", "color": UP_TEXT_COLOR, "position": "insideStartTop"},
                     },
                     {
                         "yAxis": round(float(sr_info["nearest_resistance"]), 2),
                         "name": "Resistance",
-                        "lineStyle": {"color": DOWN_COLOR, "opacity": 0.72},
-                        "label": {"formatter": "R1: {c}", "color": DOWN_COLOR},
+                        "lineStyle": {"color": DOWN_TEXT_COLOR, "opacity": 0.78},
+                        "label": {"formatter": "Atap R1: {c}", "color": DOWN_TEXT_COLOR, "position": "insideStartTop"},
                     },
                     {
                         "xAxis": hist_dates[-1],
-                        "name": "Batas Forecast",
-                        "lineStyle": {"color": SLATE_COLOR, "type": "dotted", "opacity": 0.65},
-                        "label": {"formatter": "Mulai Forecast", "color": SLATE_COLOR},
+                        "name": "Batas Prediksi",
+                        "lineStyle": {"color": SLATE_COLOR, "type": "dotted", "opacity": 0.72},
+                        "label": {"formatter": "Mulai Prediksi", "color": SLATE_COLOR, "position": "insideEndTop"},
                     },
                 ],
             },
@@ -136,7 +141,7 @@ def build_candlestick_forecast_option(
             "tooltip": {"show": False},
         },
         {
-            "name": "Rentang 80% CI",
+            "name": "Rentang Wajar 80%",
             "type": "line",
             "xAxisIndex": 0,
             "yAxisIndex": 0,
@@ -144,7 +149,7 @@ def build_candlestick_forecast_option(
             "stack": "ci_band",
             "symbol": "none",
             "lineStyle": {"opacity": 0},
-            "areaStyle": {"color": "rgba(96, 165, 250, 0.20)"},
+            "areaStyle": {"color": "rgba(29, 78, 216, 0.12)"},
             "tooltip": {"show": False},
         },
         {
@@ -154,7 +159,7 @@ def build_candlestick_forecast_option(
             "yAxisIndex": 0,
             "data": hi_vals,
             "showSymbol": False,
-            "lineStyle": {"color": "rgba(96, 165, 250, 0.50)", "width": 1, "type": "dotted"},
+            "lineStyle": {"color": "rgba(29, 78, 216, 0.45)", "width": 1.1, "type": "dotted"},
             "itemStyle": {"color": BLUE_COLOR},
         },
         {
@@ -164,18 +169,18 @@ def build_candlestick_forecast_option(
             "yAxisIndex": 0,
             "data": lo_vals,
             "showSymbol": False,
-            "lineStyle": {"color": "rgba(96, 165, 250, 0.50)", "width": 1, "type": "dotted"},
+            "lineStyle": {"color": "rgba(29, 78, 216, 0.45)", "width": 1.1, "type": "dotted"},
             "itemStyle": {"color": BLUE_COLOR},
         },
         {
-            "name": "Forecast Ensemble",
+            "name": "Prediksi Utama",
             "type": "line",
             "xAxisIndex": 0,
             "yAxisIndex": 0,
             "data": _fut_line(ensemble_fc.predicted),
             "showSymbol": False,
             "smooth": False,
-            "lineStyle": {"color": BLUE_COLOR, "width": 2.6},
+            "lineStyle": {"color": BLUE_COLOR, "width": 2.8},
             "itemStyle": {"color": BLUE_COLOR},
             "markPoint": {
                 "symbol": "circle",
@@ -183,12 +188,12 @@ def build_candlestick_forecast_option(
                 "label": {
                     "position": "left",
                     "distance": 8,
-                    "backgroundColor": "#1E3A5F",
+                    "backgroundColor": "#1E3A8A",
                     "borderColor": BLUE_COLOR,
                     "borderWidth": 1,
-                    "borderRadius": 4,
-                    "padding": [3, 6],
-                    "color": "#F8FAFC",
+                    "borderRadius": 5,
+                    "padding": [4, 7],
+                    "color": "#FFFFFF",
                     "fontSize": 11,
                     "fontWeight": "bold",
                 },
@@ -214,7 +219,7 @@ def build_candlestick_forecast_option(
     if sentiment_fc.metadata.get("applied"):
         series.append(
             {
-                "name": "Ensemble + Berita",
+                "name": "Prediksi + Berita",
                 "type": "line",
                 "xAxisIndex": 0,
                 "yAxisIndex": 0,
@@ -238,8 +243,8 @@ def build_candlestick_forecast_option(
                     "yAxisIndex": 0,
                     "data": ema20_data,
                     "showSymbol": False,
-                    "lineStyle": {"color": "#38BDF8", "width": 1.3, "opacity": 0.85},
-                    "itemStyle": {"color": "#38BDF8"},
+                    "lineStyle": {"color": TEAL_COLOR, "width": 1.4, "opacity": 0.88},
+                    "itemStyle": {"color": TEAL_COLOR},
                 },
                 {
                     "name": "EMA 50",
@@ -248,7 +253,7 @@ def build_candlestick_forecast_option(
                     "yAxisIndex": 0,
                     "data": ema50_data,
                     "showSymbol": False,
-                    "lineStyle": {"color": VIOLET_COLOR, "width": 1.3, "opacity": 0.85},
+                    "lineStyle": {"color": VIOLET_COLOR, "width": 1.4, "opacity": 0.88},
                     "itemStyle": {"color": VIOLET_COLOR},
                 },
             ]
@@ -266,7 +271,7 @@ def build_candlestick_forecast_option(
                     "yAxisIndex": 0,
                     "data": bb_up,
                     "showSymbol": False,
-                    "lineStyle": {"color": "rgba(148, 163, 184, 0.55)", "width": 1.1, "type": "dashed"},
+                    "lineStyle": {"color": "rgba(71, 84, 103, 0.55)", "width": 1.1, "type": "dashed"},
                     "itemStyle": {"color": SLATE_COLOR},
                 },
                 {
@@ -276,14 +281,14 @@ def build_candlestick_forecast_option(
                     "yAxisIndex": 0,
                     "data": bb_lo,
                     "showSymbol": False,
-                    "lineStyle": {"color": "rgba(148, 163, 184, 0.55)", "width": 1.1, "type": "dashed"},
+                    "lineStyle": {"color": "rgba(71, 84, 103, 0.55)", "width": 1.1, "type": "dashed"},
                     "itemStyle": {"color": SLATE_COLOR},
                 },
             ]
         )
 
     if show_models:
-        palette = [ORANGE_COLOR, "#2DD4BF", "#E879F9", SLATE_COLOR]
+        palette = [ORANGE_COLOR, "#0D9488", "#9333EA", SLATE_COLOR]
         for idx, (m_name, m_res) in enumerate(model_results.items()):
             col = palette[idx % len(palette)]
             series.append(
@@ -294,7 +299,7 @@ def build_candlestick_forecast_option(
                     "yAxisIndex": 0,
                     "data": _fut_line(m_res.predicted),
                     "showSymbol": False,
-                    "lineStyle": {"color": col, "width": 1.3, "type": "dotted"},
+                    "lineStyle": {"color": col, "width": 1.4, "type": "dotted"},
                     "itemStyle": {"color": col},
                 }
             )
@@ -311,18 +316,19 @@ def build_candlestick_forecast_option(
         "legend": {
             "type": "scroll",
             "top": 2,
-            "textStyle": {"color": "#CBD5E1", "fontSize": 12},
+            "itemGap": 14,
+            "textStyle": {"color": "#232629", "fontSize": 12},
             "data": legend_items,
         },
         "tooltip": {
             "trigger": "axis",
             "axisPointer": {"type": "cross", "link": [{"xAxisIndex": "all"}]},
-            **_DARK_TOOLTIP_STYLE,
+            **_LIGHT_TOOLTIP_STYLE,
         },
         "axisPointer": {"link": [{"xAxisIndex": "all"}]},
         "grid": [
-            {"left": 14, "right": 34, "top": 42, "height": "58%", "containLabel": True},
-            {"left": 14, "right": 34, "top": "71%", "height": "14%", "containLabel": True},
+            {"left": 12, "right": 28, "top": 44, "height": "54%", "containLabel": True},
+            {"left": 12, "right": 28, "top": "68%", "height": "14%", "containLabel": True},
         ],
         "xAxis": [
             {
@@ -330,7 +336,7 @@ def build_candlestick_forecast_option(
                 "gridIndex": 0,
                 "data": all_dates,
                 "boundaryGap": True,
-                "axisLine": {"lineStyle": {"color": "#334155"}},
+                "axisLine": {"lineStyle": {"color": "#CBD5E1"}},
                 "axisLabel": {"show": False},
                 "axisTick": {"show": False},
             },
@@ -339,8 +345,8 @@ def build_candlestick_forecast_option(
                 "gridIndex": 1,
                 "data": all_dates,
                 "boundaryGap": True,
-                "axisLine": {"lineStyle": {"color": "#334155"}},
-                "axisLabel": {"color": "#94A3B8", "fontSize": 11},
+                "axisLine": {"lineStyle": {"color": "#CBD5E1"}},
+                "axisLabel": {"color": "#475467", "fontSize": 11},
             },
         ],
         "yAxis": [
@@ -348,8 +354,8 @@ def build_candlestick_forecast_option(
                 "type": "value",
                 "gridIndex": 0,
                 "scale": True,
-                "splitLine": {"lineStyle": {"color": "rgba(71, 85, 105, 0.32)"}},
-                "axisLabel": {"color": "#94A3B8", "fontSize": 11},
+                "splitLine": {"lineStyle": {"color": "rgba(15, 23, 42, 0.08)"}},
+                "axisLabel": {"color": "#475467", "fontSize": 11},
             },
             {
                 "type": "value",
@@ -369,9 +375,10 @@ def build_candlestick_forecast_option(
                 "end": 100,
                 "bottom": 8,
                 "height": 22,
-                "borderColor": "#24324D",
-                "fillerColor": "rgba(96, 165, 250, 0.16)",
-                "textStyle": {"color": "#94A3B8"},
+                "borderColor": "#CBD5E1",
+                "backgroundColor": "#F8FAFC",
+                "fillerColor": "rgba(29, 78, 216, 0.14)",
+                "textStyle": {"color": "#475467"},
             },
         ],
         "series": series,
@@ -388,16 +395,20 @@ def build_rsi_option(feat_df: pd.DataFrame, bars: int = 120) -> dict[str, Any]:
     )
     return {
         "backgroundColor": "transparent",
-        "tooltip": {"trigger": "axis", **_DARK_TOOLTIP_STYLE},
+        "tooltip": {"trigger": "axis", **_LIGHT_TOOLTIP_STYLE},
         "dataset": {"source": plot_df},
         "grid": {"left": 12, "right": 18, "top": 20, "bottom": 16, "containLabel": True},
-        "xAxis": {"type": "category", "axisLabel": {"color": "#94A3B8", "fontSize": 11}},
+        "xAxis": {
+            "type": "category",
+            "axisLine": {"lineStyle": {"color": "#CBD5E1"}},
+            "axisLabel": {"color": "#475467", "fontSize": 11},
+        },
         "yAxis": {
             "type": "value",
             "min": 0,
             "max": 100,
-            "splitLine": {"lineStyle": {"color": "rgba(71, 85, 105, 0.30)"}},
-            "axisLabel": {"color": "#94A3B8", "fontSize": 11},
+            "splitLine": {"lineStyle": {"color": "rgba(15, 23, 42, 0.08)"}},
+            "axisLabel": {"color": "#475467", "fontSize": 11},
         },
         "series": [
             {
@@ -405,13 +416,22 @@ def build_rsi_option(feat_df: pd.DataFrame, bars: int = 120) -> dict[str, Any]:
                 "type": "line",
                 "encode": {"x": "Date", "y": "RSI_14"},
                 "showSymbol": False,
-                "lineStyle": {"color": VIOLET_COLOR, "width": 2},
+                "lineStyle": {"color": VIOLET_COLOR, "width": 2.2},
                 "markLine": {
                     "symbol": ["none", "none"],
                     "silent": True,
+                    "label": {"fontSize": 10},
                     "data": [
-                        {"yAxis": 70, "lineStyle": {"color": DOWN_COLOR, "type": "dashed"}},
-                        {"yAxis": 30, "lineStyle": {"color": UP_COLOR, "type": "dashed"}},
+                        {
+                            "yAxis": 70,
+                            "lineStyle": {"color": DOWN_TEXT_COLOR, "type": "dashed"},
+                            "label": {"formatter": "Panas (70)", "color": DOWN_TEXT_COLOR},
+                        },
+                        {
+                            "yAxis": 30,
+                            "lineStyle": {"color": UP_TEXT_COLOR, "type": "dashed"},
+                            "label": {"formatter": "Diskon (30)", "color": UP_TEXT_COLOR},
+                        },
                     ],
                 },
             }
@@ -431,31 +451,38 @@ def build_macd_option(feat_df: pd.DataFrame, bars: int = 120) -> dict[str, Any]:
     ]
     return {
         "backgroundColor": "transparent",
-        "legend": {"top": 0, "textStyle": {"color": "#CBD5E1", "fontSize": 11}},
-        "tooltip": {"trigger": "axis", **_DARK_TOOLTIP_STYLE},
+        "legend": {"top": 0, "textStyle": {"color": "#232629", "fontSize": 11}},
+        "tooltip": {"trigger": "axis", **_LIGHT_TOOLTIP_STYLE},
         "grid": {"left": 12, "right": 18, "top": 32, "bottom": 16, "containLabel": True},
-        "xAxis": {"type": "category", "data": dates, "axisLabel": {"color": "#94A3B8", "fontSize": 11}},
+        "xAxis": {
+            "type": "category",
+            "data": dates,
+            "axisLine": {"lineStyle": {"color": "#CBD5E1"}},
+            "axisLabel": {"color": "#475467", "fontSize": 11},
+        },
         "yAxis": {
             "type": "value",
             "scale": True,
-            "splitLine": {"lineStyle": {"color": "rgba(71, 85, 105, 0.30)"}},
-            "axisLabel": {"color": "#94A3B8", "fontSize": 11},
+            "splitLine": {"lineStyle": {"color": "rgba(15, 23, 42, 0.08)"}},
+            "axisLabel": {"color": "#475467", "fontSize": 11},
         },
         "series": [
-            {"name": "Histogram", "type": "bar", "data": hist_vals},
+            {"name": "Histogram", "type": "bar", "itemStyle": {"color": SLATE_COLOR}, "data": hist_vals},
             {
                 "name": "MACD",
                 "type": "line",
                 "data": [round(float(x), 4) for x in sub["macd"]],
                 "showSymbol": False,
-                "lineStyle": {"color": BLUE_COLOR, "width": 1.8},
+                "lineStyle": {"color": BLUE_COLOR, "width": 2.0},
+                "itemStyle": {"color": BLUE_COLOR},
             },
             {
                 "name": "Signal",
                 "type": "line",
                 "data": [round(float(x), 4) for x in sub["macd_signal"]],
                 "showSymbol": False,
-                "lineStyle": {"color": ORANGE_COLOR, "width": 1.5},
+                "lineStyle": {"color": ORANGE_COLOR, "width": 1.6},
+                "itemStyle": {"color": ORANGE_COLOR},
             },
         ],
     }
@@ -471,16 +498,20 @@ def build_cmf_volume_option(feat_df: pd.DataFrame, bars: int = 100) -> dict[str,
     )
     return {
         "backgroundColor": "transparent",
-        "tooltip": {"trigger": "axis", **_DARK_TOOLTIP_STYLE},
+        "tooltip": {"trigger": "axis", **_LIGHT_TOOLTIP_STYLE},
         "dataset": {"source": plot_df},
         "grid": {"left": 14, "right": 38, "top": 18, "bottom": 16, "containLabel": True},
-        "xAxis": {"type": "category", "axisLabel": {"color": "#94A3B8", "fontSize": 11}},
+        "xAxis": {
+            "type": "category",
+            "axisLine": {"lineStyle": {"color": "#CBD5E1"}},
+            "axisLabel": {"color": "#475467", "fontSize": 11},
+        },
         "yAxis": {
             "type": "value",
             "min": -0.5,
             "max": 0.5,
-            "splitLine": {"lineStyle": {"color": "rgba(71, 85, 105, 0.30)"}},
-            "axisLabel": {"color": "#94A3B8", "fontSize": 11},
+            "splitLine": {"lineStyle": {"color": "rgba(15, 23, 42, 0.08)"}},
+            "axisLabel": {"color": "#475467", "fontSize": 11},
         },
         "series": [
             {
@@ -488,8 +519,8 @@ def build_cmf_volume_option(feat_df: pd.DataFrame, bars: int = 100) -> dict[str,
                 "type": "line",
                 "encode": {"x": "Date", "y": "CMF_20"},
                 "showSymbol": False,
-                "lineStyle": {"color": "#38BDF8", "width": 2},
-                "areaStyle": {"color": "rgba(56, 189, 248, 0.16)"},
+                "lineStyle": {"color": TEAL_COLOR, "width": 2.2},
+                "areaStyle": {"color": "rgba(2, 132, 199, 0.14)"},
                 "markLine": {
                     "symbol": ["none", "none"],
                     "silent": True,
@@ -505,12 +536,19 @@ def build_football_field_chart(
     current_price: float,
     blended_target: float | None = None,
 ) -> alt.Chart:
-    """Horizontal CFA Football Field Valuation chart with range bars, midpoint labels & reference rules."""
+    """Horizontal CFA Football Field Valuation chart optimized for high-contrast Light Mode."""
     base = alt.Chart(football_df).encode(
         y=alt.Y("Method:N", title=None, sort=None, axis=alt.Axis(labelLimit=260, labelFontSize=12)),
     )
-    bars = base.mark_bar(size=24, cornerRadius=4, color=BLUE_COLOR, opacity=0.82).encode(
-        x=alt.X("Low:Q", title="Estimasi Rentang Harga", scale=alt.Scale(zero=False)),
+    bars = base.mark_bar(
+        size=20,
+        cornerRadius=5,
+        color="#93C5FD",
+        stroke="#2563EB",
+        strokeWidth=1.2,
+        opacity=0.88,
+    ).encode(
+        x=alt.X("Low:Q", title="Estimasi Rentang Harga Wajar", scale=alt.Scale(zero=False)),
         x2="High:Q",
         tooltip=[
             alt.Tooltip("Method:N", title="Metode"),
@@ -519,24 +557,24 @@ def build_football_field_chart(
             alt.Tooltip("High:Q", title="Batas Atas", format=",.2f"),
         ],
     )
-    midpoints = base.mark_point(size=85, filled=True, color="#F8FAFC").encode(x="Mid:Q")
-    mid_labels = base.mark_text(dy=-16, fontSize=11, color="#CBD5E1").encode(
+    midpoints = base.mark_point(size=85, filled=True, color="#101828").encode(x="Mid:Q")
+    mid_labels = base.mark_text(dy=-16, fontSize=11, fontWeight="bold", color="#101828").encode(
         x="Mid:Q",
         text=alt.Text("Mid:Q", format=",.1f"),
     )
 
     ref_rows = [{"price": float(current_price), "Ref": "Harga Saat Ini"}]
     domain_refs = ["Harga Saat Ini"]
-    range_colors = [YELLOW_COLOR]
+    range_colors = [ORANGE_COLOR]
     if blended_target is not None and blended_target > 0:
-        ref_rows.append({"price": float(blended_target), "Ref": "Blended 12M Target"})
-        domain_refs.append("Blended 12M Target")
-        range_colors.append(UP_COLOR)
+        ref_rows.append({"price": float(blended_target), "Ref": "Target Nilai Wajar 12B"})
+        domain_refs.append("Target Nilai Wajar 12B")
+        range_colors.append(UP_TEXT_COLOR)
 
     ref_df = pd.DataFrame(ref_rows)
     rules = (
         alt.Chart(ref_df)
-        .mark_rule(strokeDash=[5, 4], strokeWidth=2.2)
+        .mark_rule(strokeDash=[5, 4], strokeWidth=2.4)
         .encode(
             x="price:Q",
             color=alt.Color(
@@ -551,17 +589,17 @@ def build_football_field_chart(
             ],
         )
     )
-    return (bars + midpoints + mid_labels + rules).properties(height=300)
+    return (bars + midpoints + mid_labels + rules).properties(height=325).configure(background="transparent")
 
 
 def build_seasonality_bar_chart(monthly_stats: pd.DataFrame) -> alt.Chart:
-    """Jan-Des average monthly return bar chart with horizontal month labels."""
+    """Jan-Des average monthly return bar chart with crisp non-clashing emerald/crimson colors."""
     df = monthly_stats.copy()
     df["Color"] = np.where(df["avg_return_pct"] >= 0, "Positif", "Negatif")
     month_order = df["month"].tolist()
     return (
         alt.Chart(df)
-        .mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
         .encode(
             x=alt.X("month:N", title="Bulan", sort=month_order, axis=alt.Axis(labelAngle=0)),
             y=alt.Y("avg_return_pct:Q", title="Rata-rata Return (%)"),
@@ -579,22 +617,23 @@ def build_seasonality_bar_chart(monthly_stats: pd.DataFrame) -> alt.Chart:
             ],
         )
         .properties(height=270)
+        .configure(background="transparent")
     )
 
 
 def build_seasonality_heatmap(heatmap_df: pd.DataFrame) -> alt.Chart:
-    """Year x Month return heatmap with horizontal month labels."""
+    """Year x Month return heatmap with high-contrast diverging scale on white background."""
     month_order = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
     return (
         alt.Chart(heatmap_df)
-        .mark_rect(cornerRadius=2)
+        .mark_rect(cornerRadius=3, stroke="#FFFFFF", strokeWidth=1)
         .encode(
             x=alt.X("Month:N", title="Bulan", sort=month_order, axis=alt.Axis(labelAngle=0)),
             y=alt.Y("Year:N", title="Tahun", sort="descending"),
             color=alt.Color(
                 "return_pct:Q",
                 title="Return (%)",
-                scale=alt.Scale(scheme="redyellowgreen", domainMid=0),
+                scale=alt.Scale(domainMid=0, range=[DOWN_COLOR, "#F8FAFC", UP_COLOR]),
             ),
             tooltip=[
                 alt.Tooltip("Year:N", title="Tahun"),
@@ -603,18 +642,27 @@ def build_seasonality_heatmap(heatmap_df: pd.DataFrame) -> alt.Chart:
             ],
         )
         .properties(height=270)
+        .configure(background="transparent")
     )
 
 
 def build_backtest_chart(df: pd.DataFrame, fold_trajectories: list[dict[str, Any]]) -> alt.Chart:
     """Plot actual historical close vs walk-forward out-of-sample fold predictions."""
-    recent_actual = df.tail(min(len(df), 180)).reset_index()
+    actual_slice = df.copy()
+    if fold_trajectories:
+        earliest_fold = min(pd.Timestamp(ft["dates"][0]) for ft in fold_trajectories if len(ft["dates"]) > 0)
+        cutoff = earliest_fold - pd.Timedelta(days=20)
+        filtered = actual_slice[pd.to_datetime(actual_slice.index) >= cutoff]
+        recent_actual = (filtered if len(filtered) >= 30 else actual_slice.tail(min(len(actual_slice), 260))).reset_index()
+    else:
+        recent_actual = actual_slice.tail(min(len(actual_slice), 220)).reset_index()
+
     date_col = recent_actual.columns[0]
     actual_df = pd.DataFrame(
         {
             "Date": pd.to_datetime(recent_actual[date_col]),
             "Price": recent_actual["Close"].astype(float),
-            "Series": "Harga Aktual",
+            "Series": "Harga Asli",
         }
     )
 
@@ -625,7 +673,7 @@ def build_backtest_chart(df: pd.DataFrame, fold_trajectories: list[dict[str, Any
                 {
                     "Date": pd.to_datetime(ft["dates"]),
                     "Price": ft["ensemble_pred"].astype(float),
-                    "Series": f"Prediksi Fold {ft['fold']}",
+                    "Series": f"Uji Periode {ft['fold']}",
                 }
             )
         )
@@ -633,23 +681,24 @@ def build_backtest_chart(df: pd.DataFrame, fold_trajectories: list[dict[str, Any
 
     return (
         alt.Chart(combined)
-        .mark_line(strokeWidth=2)
+        .mark_line(strokeWidth=2.2)
         .encode(
             x=alt.X("Date:T", title="Tanggal"),
             y=alt.Y("Price:Q", title="Harga", scale=alt.Scale(zero=False)),
-            color=alt.Color("Series:N", title="Seri"),
+            color=alt.Color("Series:N", title="Garis"),
             strokeDash=alt.condition(
-                alt.datum.Series == "Harga Aktual",
+                alt.datum.Series == "Harga Asli",
                 alt.value([1, 0]),
                 alt.value([5, 3]),
             ),
             tooltip=[
                 alt.Tooltip("Date:T", title="Tanggal"),
-                alt.Tooltip("Series:N", title="Seri"),
+                alt.Tooltip("Series:N", title="Garis"),
                 alt.Tooltip("Price:Q", title="Harga", format=",.2f"),
             ],
         )
         .properties(height=320)
+        .configure(background="transparent")
     )
 
 
@@ -659,7 +708,7 @@ def build_financial_trends_chart(fin_df: pd.DataFrame, unit_label: str = "Nilai 
     melted = fin_df.melt(id_vars=["Tahun"], value_vars=value_cols, var_name="Metrik", value_name="Nilai").dropna()
     return (
         alt.Chart(melted)
-        .mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
         .encode(
             x=alt.X("Tahun:N", title="Tahun Fiskal", axis=alt.Axis(labelAngle=0)),
             xOffset="Metrik:N",
@@ -672,47 +721,48 @@ def build_financial_trends_chart(fin_df: pd.DataFrame, unit_label: str = "Nilai 
             ],
         )
         .properties(height=300)
+        .configure(background="transparent")
     )
 
 
 _FEATURE_LABELS_ID: dict[str, str] = {
-    "horizon": "Horizon Prediksi (H)",
-    "sqrt_horizon": "Akar Horizon (√H)",
-    "ewma_vol_daily": "Volatilitas EWMA Harian",
-    "volatility_20d": "Volatilitas 20H Tahunan",
-    "dist_ema20": "Jarak Harga ke EMA-20",
-    "dist_ema50": "Jarak Harga ke EMA-50",
-    "z_ema50": "Z-Score Jarak EMA-50",
-    "dd_52w": "Drawdown dari Puncak 52M",
-    "pos_52w": "Posisi Rentang 52 Minggu",
-    "rsi_14": "Momentum RSI-14",
-    "macd_hist_norm": "Histogram MACD",
-    "bb_pct_b": "Bollinger %B",
-    "bb_width": "Lebar Bollinger Band",
-    "atr_pct": "ATR Harian (%)",
-    "cmf_20": "Arus Uang CMF-20",
-    "vol_zscore": "Anomali Volume Z-Score",
-    "bench_ret_5d": "Return Indeks Acuan (5H)",
-    "bench_ret_20d": "Return Indeks Acuan (20H)",
-    "rel_strength_5d": "Relative Strength vs Indeks (5H)",
-    "rel_strength_20d": "Relative Strength vs Indeks (20H)",
-    "bench_vol_ratio": "Rasio Volatilitas Indeks",
+    "horizon": "Jangka Waktu Prediksi (H)",
+    "sqrt_horizon": "Skala Waktu Prediksi",
+    "ewma_vol_daily": "Gejolak Harga Harian",
+    "volatility_20d": "Gejolak Harga 20 Hari",
+    "dist_ema20": "Jarak Harga ke Rata-rata 20H",
+    "dist_ema50": "Jarak Harga ke Rata-rata 50H",
+    "z_ema50": "Seberapa Jauh dari Tren 50H",
+    "dd_52w": "Penurunan dari Puncak 1 Tahun",
+    "pos_52w": "Posisi Harga dalam 1 Tahun",
+    "rsi_14": "Suhu Momentum Harga (RSI-14)",
+    "macd_hist_norm": "Arah Dorongan Tren (MACD)",
+    "bb_pct_b": "Posisi di Pita Harga (Bollinger)",
+    "bb_width": "Lebar Ayunan Pita Harga",
+    "atr_pct": "Rata-rata Gerak Harian (%)",
+    "cmf_20": "Arus Keluar-Masuk Uang (CMF)",
+    "vol_zscore": "Lonjakan Ramai Transaksi",
+    "bench_ret_5d": "Gerak Indeks Pasar (5H)",
+    "bench_ret_20d": "Gerak Indeks Pasar (20H)",
+    "rel_strength_5d": "Kekuatan vs Pasar (5H)",
+    "rel_strength_20d": "Kekuatan vs Pasar (20H)",
+    "bench_vol_ratio": "Perbandingan Gejolak Indeks",
     "fx_ret_20d": "Perubahan Kurs USD/IDR (20H)",
-    "gold_ret_20d": "Return Emas Global (20H)",
-    "oil_ret_20d": "Return Minyak WTI (20H)",
-    "ret_lag_1": "Return 1 Hari",
-    "ret_lag_2": "Return 2 Hari",
-    "ret_lag_3": "Return 3 Hari",
-    "ret_lag_5": "Return 5 Hari",
-    "ret_lag_10": "Return 10 Hari",
-    "ret_lag_20": "Return 20 Hari",
-    "lr_std_5": "Simpangan Return 5H",
-    "lr_std_20": "Simpangan Return 20H",
+    "gold_ret_20d": "Gerak Harga Emas Global (20H)",
+    "oil_ret_20d": "Gerak Harga Minyak WTI (20H)",
+    "ret_lag_1": "Perubahan Harga 1 Hari",
+    "ret_lag_2": "Perubahan Harga 2 Hari",
+    "ret_lag_3": "Perubahan Harga 3 Hari",
+    "ret_lag_5": "Perubahan Harga 5 Hari",
+    "ret_lag_10": "Perubahan Harga 10 Hari",
+    "ret_lag_20": "Perubahan Harga 20 Hari",
+    "lr_std_5": "Ayunan Harga 5 Hari",
+    "lr_std_20": "Ayunan Harga 20 Hari",
 }
 
 
 def build_feature_importance_chart(top_features: list[tuple[str, float]]) -> alt.Chart:
-    """Horizontal bar chart of top LightGBM predictors with readable Indonesian labels."""
+    """Horizontal bar chart of top LightGBM predictors with everyday Indonesian labels."""
     rows = [
         {"Fitur": _FEATURE_LABELS_ID.get(k, k), "kontribusi_pct": float(v)}
         for k, v in top_features
@@ -722,14 +772,15 @@ def build_feature_importance_chart(top_features: list[tuple[str, float]]) -> alt
         alt.Chart(df)
         .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4, color=BLUE_COLOR)
         .encode(
-            x=alt.X("kontribusi_pct:Q", title="Kontribusi Gain (%)"),
+            x=alt.X("kontribusi_pct:Q", title="Pengaruh pada Prediksi (%)"),
             y=alt.Y("Fitur:N", title=None, sort="-x", axis=alt.Axis(labelLimit=240)),
             tooltip=[
-                alt.Tooltip("Fitur:N", title="Fitur Prediktor"),
-                alt.Tooltip("kontribusi_pct:Q", title="Kontribusi (%)", format=".1f"),
+                alt.Tooltip("Fitur:N", title="Faktor Pasar"),
+                alt.Tooltip("kontribusi_pct:Q", title="Pengaruh (%)", format=".1f"),
             ],
         )
-        .properties(height=260)
+        .properties(height=265)
+        .configure(background="transparent")
     )
 
 
@@ -745,7 +796,7 @@ def build_scanner_upside_chart(scan_df: pd.DataFrame) -> alt.Chart:
         alt.Chart(df)
         .mark_bar(cornerRadius=4, size=22)
         .encode(
-            x=alt.X("upside_pct:Q", title="Potensi Return Forecast (%)"),
+            x=alt.X("upside_pct:Q", title="Perkiraan Potensi Return (%)"),
             y=alt.Y("Ticker:N", title=None, sort="-x"),
             color=alt.Color(
                 "Arah:N",
@@ -753,7 +804,7 @@ def build_scanner_upside_chart(scan_df: pd.DataFrame) -> alt.Chart:
                 legend=None,
             ),
             tooltip=[
-                alt.Tooltip("Ticker:N", title="Ticker"),
+                alt.Tooltip("Ticker:N", title="Saham"),
                 alt.Tooltip("upside_pct:Q", title="Potensi (%)", format="+.2f"),
                 alt.Tooltip("Keputusan:N", title="Keputusan"),
             ],
@@ -761,35 +812,37 @@ def build_scanner_upside_chart(scan_df: pd.DataFrame) -> alt.Chart:
     )
     zero_rule = (
         alt.Chart(pd.DataFrame({"x": [0.0]}))
-        .mark_rule(color="#64748B", strokeDash=[4, 3], strokeWidth=1.5)
+        .mark_rule(color=SLATE_COLOR, strokeDash=[4, 3], strokeWidth=1.5)
         .encode(x="x:Q")
     )
-    return (zero_rule + bars).properties(height=max(220, min(380, len(df) * 34)))
+    return (zero_rule + bars).properties(height=max(220, min(380, len(df) * 34))).configure(background="transparent")
 
 
 def build_ownership_donut_option(ownership: dict[str, Any]) -> dict[str, Any]:
-    """ECharts donut chart for shareholder ownership split."""
+    """ECharts donut chart for shareholder ownership split optimized for Light Mode."""
     data = [
-        {"name": "Pengendali / Insider", "value": float(ownership.get("controller_insider_pct", 0.0))},
-        {"name": "Institusi / Fund", "value": float(ownership.get("institutional_pct", 0.0))},
-        {"name": "Publik / Free Float", "value": float(ownership.get("public_float_pct", 0.0))},
+        {"name": "Pengendali", "value": float(ownership.get("controller_insider_pct", 0.0))},
+        {"name": "Institusi", "value": float(ownership.get("institutional_pct", 0.0))},
+        {"name": "Publik", "value": float(ownership.get("public_float_pct", 0.0))},
     ]
     data = [d for d in data if d["value"] > 0]
     if not data:
-        data = [{"name": "Publik / Free Float", "value": 100.0}]
+        data = [{"name": "Publik", "value": 100.0}]
 
     return {
         "backgroundColor": "transparent",
-        "tooltip": {"trigger": "item", "formatter": "{b}: {c}%", **_DARK_TOOLTIP_STYLE},
-        "legend": {"bottom": 2, "textStyle": {"color": "#CBD5E1", "fontSize": 11}},
+        "color": ["#1D4ED8", "#059669", "#D97706"],
+        "tooltip": {"trigger": "item", "formatter": "{b}: {c}%", **_LIGHT_TOOLTIP_STYLE},
+        "legend": {"bottom": 2, "textStyle": {"color": "#232629", "fontSize": 11}},
         "series": [
             {
                 "name": "Kepemilikan",
                 "type": "pie",
-                "radius": ["44%", "70%"],
+                "radius": ["38%", "58%"],
                 "center": ["50%", "42%"],
-                "itemStyle": {"borderRadius": 6, "borderColor": "#0B1120", "borderWidth": 2},
-                "label": {"show": True, "formatter": "{d}%", "color": "#F1F5F9", "fontSize": 12},
+                "itemStyle": {"borderRadius": 6, "borderColor": "#FFFFFF", "borderWidth": 2.5},
+                "label": {"show": True, "formatter": "{d}%", "color": "#232629", "fontSize": 11, "fontWeight": 600},
+                "labelLine": {"length": 8, "length2": 6},
                 "data": data,
             }
         ],

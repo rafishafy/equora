@@ -1,4 +1,4 @@
-"""Page 3: Technical Indicators, Money Flow / Volume Anomalies & Macro Correlation."""
+"""Page 3: Kesehatan Tren Harga, Keluar-Masuk Uang Investor Besar, Lantai/Atap & Makro."""
 
 from __future__ import annotations
 
@@ -7,7 +7,13 @@ import streamlit as st
 from src.charts import build_cmf_volume_option, build_macd_option, build_rsi_option
 from src.data_loader import format_currency
 from src.pipeline import get_active_analysis
-from src.ui_components import render_stock_header
+from src.ui_components import (
+    render_card_header,
+    render_obscura_footer,
+    render_pixel_cloud_divider,
+    render_section_intro,
+    render_stock_header,
+)
 
 res = get_active_analysis()
 ticker = res["ticker"]
@@ -19,123 +25,189 @@ macro = res["macro_info"]
 
 last = feat_df.iloc[-1]
 last_px = float(last["Close"])
-
-render_stock_header(res, "Momentum teknikal, arus uang volume, & korelasi makro", ":material/monitoring:")
-
-# Technical snapshot KPIs
-t1, t2, t3, t4 = st.columns(4)
 ema20 = float(last["ema_20"])
 ema50 = float(last["ema_50"])
 rsi = float(last["rsi_14"])
 atr_pct = float(last["atr_pct"]) * 100.0
+bb_pct = float(last["bb_pct_b"])
 
-t1.metric(
-    "RSI (14)",
-    f"{rsi:.1f}",
-    delta="Overbought" if rsi > 70 else ("Oversold" if rsi < 30 else "Netral"),
-    delta_color="red" if rsi > 70 else ("green" if rsi < 30 else "off"),
-    delta_arrow="off",
-    border=True,
-    height="stretch",
-)
-t2.metric(
-    "Tren EMA 20/50",
-    "Uptrend" if last_px >= ema20 >= ema50 else ("Downtrend" if last_px < ema20 < ema50 else "Sideways"),
-    delta=f"{(last_px / max(ema50, 1e-6) - 1.0) * 100:+.1f}%",
-    delta_description="vs EMA-50",
-    border=True,
-    height="stretch",
-)
-t3.metric(
-    "ATR-14 harian",
-    format_currency(float(last["atr_14"]), curr),
-    delta=f"{atr_pct:.2f}% / hari",
-    delta_color="off",
-    delta_arrow="off",
-    border=True,
-    height="stretch",
-)
-t4.metric(
-    "Bollinger %B",
-    f"{float(last['bb_pct_b']):.2f}",
-    delta=f"Lebar {float(last['bb_width']) * 100:.1f}%",
-    delta_color="off",
-    delta_arrow="off",
-    border=True,
-    height="stretch",
+render_stock_header(
+    res,
+    "TREN & ARUS UANG",
+    f"Cek suhu harga {ticker}, apakah investor besar sedang belanja atau jualan, serta pengaruh IHSG, kurs, emas, dan minyak.",
 )
 
-# Volume & Money Flow Detector Card
+# 4 Everyday Price Health Checks
+if rsi > 70:
+    rsi_tag, rsi_col = "Terlalu panas", "red"
+elif rsi < 30:
+    rsi_tag, rsi_col = "Terlalu murah", "green"
+else:
+    rsi_tag, rsi_col = "Normal / sehat", "off"
+
+if last_px >= ema20 >= ema50:
+    trend_lbl = "Tren Naik"
+elif last_px < ema20 < ema50:
+    trend_lbl = "Tren Turun"
+else:
+    trend_lbl = "Mendatar"
+
+if bb_pct >= 0.85:
+    bb_lbl = "Dekat atap pita"
+elif bb_pct <= 0.15:
+    bb_lbl = "Dekat lantai pita"
+else:
+    bb_lbl = "Di tengah pita"
+
+t1, t2, t3, t4 = st.columns(4)
+with t1.container(border=True, height="stretch", key="card_tf_kpi_1"):
+    st.metric(
+        "Suhu harga (RSI-14)",
+        f"{rsi:.1f}",
+        delta=rsi_tag,
+        delta_color=rsi_col,
+        delta_arrow="off",
+        help="Skala 0 sampai 100. Di atas 70 = terlalu panas (rawan turun sebentar); di bawah 30 = jenuh jual (mulai murah).",
+        border=False,
+    )
+with t2.container(border=True, height="stretch", key="card_tf_kpi_2"):
+    st.metric(
+        "Arah tren utama",
+        trend_lbl,
+        delta=f"{(last_px / max(ema50, 1e-6) - 1.0) * 100:+.1f}% vs EMA-50",
+        delta_color="off",
+        delta_arrow="off",
+        help="Membandingkan harga hari ini terhadap rata-rata 20 hari dan 50 hari terakhir (EMA).",
+        border=False,
+    )
+with t3.container(border=True, height="stretch", key="card_tf_kpi_3"):
+    st.metric(
+        "Ayunan harga harian",
+        format_currency(float(last["atr_14"]), curr),
+        delta=f"±{atr_pct:.2f}% per hari",
+        delta_color="off",
+        delta_arrow="off",
+        help="ATR-14: rata-rata lebar naik-turun harga saham ini dalam satu hari perdagangan.",
+        border=False,
+    )
+with t4.container(border=True, height="stretch", key="card_tf_kpi_4"):
+    st.metric(
+        "Posisi di pita harga",
+        f"{bb_pct:.2f}",
+        delta=bb_lbl,
+        delta_color="off",
+        delta_arrow="off",
+        help="Bollinger %B: 0.00 berarti menyentuh batas bawah pita harga, 1.00 berarti menyentuh batas atas.",
+        border=False,
+    )
+
+# Big Money Flow & Volume Anomalies (8-bit pixel wave icon replacing smooth black waves icon!)
 obv_raw = str(flow["obv_trend"])
 if "Akumulasi" in obv_raw:
-    obv_short, obv_delta, obv_color, obv_arrow = "Akumulasi", "OBV menanjak", "green", "up"
+    obv_short, obv_delta, obv_color, obv_arrow = "Banyak belanja", "OBV menanjak", "green", "up"
 elif "Distribusi" in obv_raw:
-    obv_short, obv_delta, obv_color, obv_arrow = "Distribusi", "OBV melemah", "red", "down"
+    obv_short, obv_delta, obv_color, obv_arrow = "Banyak jualan", "OBV melemah", "red", "down"
 else:
-    obv_short, obv_delta, obv_color, obv_arrow = "Datar", "OBV netral", "off", "off"
+    obv_short, obv_delta, obv_color, obv_arrow = "Seimbang", "OBV mendatar", "off", "off"
 
-with st.container(border=True):
-    st.subheader("Detektor arus uang & anomali volume", icon=":material/waves:")
-    st.badge(flow["status"], icon=":material/insights:", color=flow["badge_color"])
+with st.container(border=True, key="card_tf_flow"):
+    render_card_header("Apakah investor besar sedang belanja atau jualan?", "coin")
+    st.badge(flow["status"], color=flow["badge_color"])
     st.markdown(flow["explanation"])
+
     f1, f2, f3, f4 = st.columns(4)
-    f1.metric("CMF-20", f"{flow['cmf_20']:+.3f}", border=True, height="stretch")
+    f1.metric(
+        "Skor arus uang (CMF-20)",
+        f"{flow['cmf_20']:+.3f}",
+        help="Di atas 0 = uang masuk (akumulasi); di bawah 0 = uang keluar (tekanan jual).",
+        border=False,
+    )
     f2.metric(
-        "Tren OBV (20H)",
+        "Arah volume (OBV 20H)",
         obv_short,
         delta=obv_delta,
         delta_color=obv_color,
         delta_arrow=obv_arrow,
-        border=True,
-        height="stretch",
+        border=False,
     )
-    f3.metric("Rasio vol. naik/turun", f"{flow['up_down_vol_ratio']:.2f}x", border=True, height="stretch")
-    f4.metric("Volume Z-Score", f"{flow['latest_vol_zscore']:+.2f}", border=True, height="stretch")
-    if flow["spike_dates"]:
-        st.caption(f"Tanggal lonjakan volume anomali terbaru (Z ≥ 1.8): {', '.join(flow['spike_dates'])}")
+    f3.metric(
+        "Volume naik vs turun",
+        f"{flow['up_down_vol_ratio']:.2f}x",
+        help="Jika > 1.0x artinya transaksi saat harga naik lebih ramai daripada saat harga turun.",
+        border=False,
+    )
+    f4.metric(
+        "Anomali keramaian",
+        f"{flow['latest_vol_zscore']:+.2f}",
+        help="Volume Z-Score: nilai di atas +1.8 menandakan transaksi hari itu jauh lebih ramai dari biasanya.",
+        border=False,
+    )
 
-# Sub-charts: RSI, MACD, CMF
+    if flow["spike_dates"]:
+        st.caption(f"Tanggal lonjakan transaksi luar biasa terbaru: {', '.join(flow['spike_dates'])}")
+
+    st.caption("Grafik arus uang masuk/keluar (CMF-20): area di atas garis 0 berarti tekanan beli lebih kuat.")
+    st.echarts_chart(build_cmf_volume_option(feat_df), height=225, alt=f"Grafik arus uang CMF-20 untuk {ticker}")
+
+# Momentum Charts (RSI & MACD)
 c_rsi, c_macd = st.columns(2)
 with c_rsi:
-    with st.container(border=True):
-        st.subheader("RSI-14 (jenuh beli / jual)", icon=":material/speed:")
+    with st.container(border=True, key="card_tf_rsi"):
+        render_card_header(
+            "Grafik suhu harga (RSI-14)",
+            subtitle="Di atas garis merah 70 = terlalu panas (rawan koreksi) • Di bawah garis hijau 30 = mulai diskon.",
+        )
         st.echarts_chart(build_rsi_option(feat_df), height=260, alt=f"Grafik RSI 14 untuk {ticker}")
 
 with c_macd:
-    with st.container(border=True):
-        st.subheader("MACD & sinyal momentum", icon=":material/multiline_chart:")
+    with st.container(border=True, key="card_tf_macd"):
+        render_card_header(
+            "Grafik dorongan tren (MACD)",
+            subtitle="Batang hijau yang membesar menandakan dorongan naik menguat • Batang merah menandakan tekanan turun.",
+        )
         st.echarts_chart(build_macd_option(feat_df), height=260, alt=f"Grafik MACD untuk {ticker}")
 
-with st.container(border=True):
-    st.subheader("Chaikin Money Flow (CMF-20)", icon=":material/waterfall_chart:")
-    st.echarts_chart(build_cmf_volume_option(feat_df), height=230, alt=f"Grafik arus uang CMF-20 untuk {ticker}")
+render_pixel_cloud_divider()
 
-# Support / Resistance & Macro Correlation
-sr_col, mac_col = st.columns([0.9, 1.4])
+render_section_intro(
+    "BATAS HARGA & EKONOMI GLOBAL",
+    "Lantai Penahan &",
+    "Cuaca Pasar",
+    "Ketahui di harga berapa pembeli biasanya berjaga, serta sensitivitas saham ini terhadap IHSG, dolar, emas, dan minyak.",
+)
+
+# Floor/Ceiling Prices & Macro Weather
+sr_col, mac_col = st.columns([0.95, 1.35])
 with sr_col:
-    with st.container(border=True, height="stretch"):
-        st.subheader("Level support & resistance", icon=":material/horizontal_rule:")
+    with st.container(border=True, height="stretch", key="card_tf_sr"):
+        render_card_header(
+            "Lantai (Support) & atap harga (Resistance)",
+            subtitle="Lantai = area harga yang sering menahan penurunan • Atap = area yang sering menahan kenaikan.",
+        )
         st.table(
             {
-                "Resistance 2 (R2)": format_currency(sr_info["resistances"][1] if len(sr_info["resistances"]) > 1 else None, curr),
-                "Resistance 1 (R1)": format_currency(sr_info["nearest_resistance"], curr),
-                "Pivot Point (20H)": format_currency(sr_info["pivot"], curr),
+                "Atap Kuat (Resistance 2)": format_currency(sr_info["resistances"][1] if len(sr_info["resistances"]) > 1 else None, curr),
+                "Atap Terdekat (Resistance 1)": format_currency(sr_info["nearest_resistance"], curr),
+                "Titik Tengah 20 Hari (Pivot)": format_currency(sr_info["pivot"], curr),
                 "Harga Saat Ini": format_currency(last_px, curr),
-                "Support 1 (S1)": format_currency(sr_info["nearest_support"], curr),
-                "Support 2 (S2)": format_currency(sr_info["supports"][1] if len(sr_info["supports"]) > 1 else None, curr),
+                "Lantai Terdekat (Support 1)": format_currency(sr_info["nearest_support"], curr),
+                "Lantai Kuat (Support 2)": format_currency(sr_info["supports"][1] if len(sr_info["supports"]) > 1 else None, curr),
             },
             border="horizontal",
-            alt=f"Level support, pivot, dan resistance untuk {ticker}",
+            alt=f"Level lantai support, pivot, dan atap resistance untuk {ticker}",
         )
 
 with mac_col:
-    with st.container(border=True, height="stretch"):
-        st.subheader("Rezim pasar & korelasi makro", icon=":material/public:")
+    with st.container(border=True, height="stretch", key="card_tf_macro"):
+        render_card_header("Cuaca pasar & pengaruh aset ekonomi global")
         with st.container(horizontal=True):
             st.badge(f"{macro['benchmark_label']}: {macro['regime']}", color=macro["regime_color"])
             if macro["beta"] is not None:
-                st.badge(f"Beta: {macro['beta']:.2f}x", color="blue")
+                st.badge(f"Sensitivitas pasar (Beta): {macro['beta']:.2f}x", color="blue")
         st.markdown(macro["regime_detail"])
+        st.caption(
+            "Korelasi mendekati +1.00 = bergerak searah • Mendekati -1.00 = bergerak berlawanan • Dekat 0 = tidak terlalu berkaitan."
+        )
         if macro["available"] and not macro["correlations"].empty:
             st.dataframe(
                 macro["correlations"],
@@ -147,4 +219,6 @@ with mac_col:
                 alt=f"Tabel korelasi 90 hari {ticker} terhadap aset makro",
             )
         else:
-            st.info("Data korelasi makro belum tersedia saat ini.")
+            st.info("Data korelasi ekonomi makro belum tersedia saat ini.")
+
+render_obscura_footer()

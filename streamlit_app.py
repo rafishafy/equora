@@ -1,13 +1,14 @@
-"""Equora — Forecast Saham, Swing Decision & Equity Research Suite (Entrypoint)."""
+"""Equora: Panduan Prediksi Saham, Keputusan Swing & Equity Research (Entrypoint)."""
 
 from __future__ import annotations
 
 import streamlit as st
 
 from src.constants import IDX_PRESETS, US_PRESETS
+from src.ui_components import inject_obscura_theme, render_sidebar_brand
 
 st.set_page_config(
-    page_title="Equora — Forecast & Equity Research",
+    page_title="Equora | Prediksi Saham & Equity Research",
     page_icon=":material/candlestick_chart:",
     layout="wide",
 )
@@ -37,10 +38,12 @@ if "pending_ticker_switch" in st.session_state:
     st.session_state.selected_ticker = st.session_state.pop("pending_ticker_switch")
     st.session_state.ticker_input_box = st.session_state.selected_ticker
 
+inject_obscura_theme()
+
 
 def _apply_preset_callback() -> None:
     choice = st.session_state.get("preset_picker")
-    if choice and choice != "(Pilih preset...)":
+    if choice and choice != "(Pilih contoh saham...)":
         st.session_state.selected_ticker = choice
         st.session_state.ticker_input_box = choice
 
@@ -52,123 +55,125 @@ def _apply_text_callback() -> None:
 
 
 with st.sidebar:
-    st.markdown("### :material/candlestick_chart: Equora")
-    st.caption("Forecast multi-model, keputusan swing, & equity research.")
+    render_sidebar_brand()
+    st.caption("Prediksi saham, panduan beli/jual, & valuasi wajar dalam bahasa yang mudah dipahami siapa saja.")
 
     st.segmented_control(
-        "Pasar saham",
+        "Pilih bursa saham",
         options=["Auto", "IDX (Indonesia)", "US / Global"],
-        format_func=lambda x: {"Auto": "Auto", "IDX (Indonesia)": "IDX", "US / Global": "US"}[x],
+        format_func=lambda x: {"Auto": "Otomatis", "IDX (Indonesia)": "IDX", "US / Global": "US"}[x],
         key="market_mode",
         width="stretch",
-        help="Auto: deteksi otomatis • IDX: Bursa Efek Indonesia (.JK) • US: Bursa Amerika",
+        help="Otomatis: deteksi otomatis • IDX: Bursa Efek Indonesia (.JK) • US: Bursa Amerika",
     )
 
     if st.session_state.market_mode == "IDX (Indonesia)":
-        preset_opts = ["(Pilih preset...)"] + IDX_PRESETS
+        preset_opts = ["(Pilih contoh saham...)"] + IDX_PRESETS
     elif st.session_state.market_mode == "US / Global":
-        preset_opts = ["(Pilih preset...)"] + US_PRESETS
+        preset_opts = ["(Pilih contoh saham...)"] + US_PRESETS
     else:
-        preset_opts = ["(Pilih preset...)"] + IDX_PRESETS + US_PRESETS
+        preset_opts = ["(Pilih contoh saham...)"] + IDX_PRESETS + US_PRESETS
 
     st.selectbox(
-        "Preset emiten populer",
+        "Contoh saham populer",
         options=preset_opts,
         index=0,
         key="preset_picker",
         on_change=_apply_preset_callback,
+        help="Pilih cepat dari daftar saham populer Indonesia dan Amerika.",
     )
 
     st.text_input(
-        "Cari kode saham (otomatis)",
+        "Ketik kode saham",
         key="ticker_input_box",
-        placeholder="BBCA, BBRI.JK, NVDA, AAPL",
-        help="Ketik kode saham langsung dari Yahoo Finance. Untuk saham Indonesia cukup 4 huruf seperti BBCA.",
+        placeholder="Contoh: BBCA, TLKM, NVDA, AAPL",
+        help="Data ditarik otomatis dari Yahoo Finance. Untuk saham Indonesia cukup ketik 4 huruf seperti BBCA atau BBRI.",
         on_change=_apply_text_callback,
     )
     if (st.session_state.get("ticker_input_box") or "").strip().upper():
         st.session_state.selected_ticker = st.session_state["ticker_input_box"].strip().upper()
 
     st.selectbox(
-        "Periode data historis",
+        "Data riwayat yang dipelajari",
         options=["1y", "2y", "5y"],
-        format_func=lambda x: {"1y": "1 tahun", "2y": "2 tahun (Disarankan)", "5y": "5 tahun"}[x],
+        format_func=lambda x: {"1y": "1 tahun terakhir", "2y": "2 tahun (Disarankan)", "5y": "5 tahun terakhir"}[x],
         key="hist_period",
+        help="Makin panjang riwayat data, makin banyak pola naik-turun masa lalu yang dipelajari model.",
     )
 
     st.segmented_control(
-        "Horizon forecast",
+        "Prediksi berapa hari kerja?",
         options=[5, 10, 20, 30],
         format_func=lambda x: f"{x}H",
         key="forecast_horizon",
         width="stretch",
-        help="Jumlah hari bursa ke depan untuk prediksi dan simulasi risiko.",
+        help="Jumlah hari bursa (hari kerja Senin–Jumat) ke depan untuk prediksi harga dan simulasi risiko.",
     )
 
-    with st.expander("Pengaturan lanjutan & AI", icon=":material/tune:"):
-        st.toggle("Tampilkan EMA 20 & EMA 50", key="show_ema_lines")
-        st.toggle("Tampilkan Bollinger Bands (20, 2)", key="show_bb_lines")
-        st.toggle("Tampilkan garis model individual", key="show_individual_models")
+    with st.expander("Pengaturan garis grafik & AI", icon=":material/tune:"):
+        st.toggle("Tampilkan garis rata-rata EMA 20 & 50", key="show_ema_lines")
+        st.toggle("Tampilkan pita harga Bollinger (20, 2)", key="show_bb_lines")
+        st.toggle("Tampilkan garis tiap model terpisah", key="show_individual_models")
         st.text_input(
             "Gemini API key (opsional)",
             type="password",
             key="gemini_api_key",
-            help="Jika diisi, ringkasan sentimen berita diperkuat Gemini 2.5 Flash. Jika kosong, memakai kamus finansial ID+EN gratis.",
+            help="Opsional: jika diisi, ringkasan berita diperkuat Gemini 2.5 Flash. Tanpa kunci ini tetap berjalan gratis.",
         )
-        if st.button("Muat ulang data terbaru", icon=":material/refresh:", width="stretch"):
+        if st.button("Ambil data terbaru sekarang", icon=":material/refresh:", width="stretch"):
             st.cache_data.clear()
             st.rerun()
 
     st.caption(
         ":material/info: Data otomatis dari Yahoo Finance & Google News RSS. "
-        "Alat bantu riset & edukasi — bukan saran investasi berlisensi."
+        "Alat bantu belajar & riset, bukan saran investasi berlisensi."
     )
 
-# Multi-page navigation across 6 concise tabs so all stay visible in top bar
+# Multi-page navigation across 6 intuitive tabs
 page = st.navigation(
     [
         st.Page(
             "app_pages/overview_forecast.py",
-            title="Forecast",
+            title="Ringkasan & Prediksi",
             icon=":material/candlestick_chart:",
             url_path="overview",
             default=True,
-            help="Keputusan swing, risiko, probabilitas naik/turun, chart candlestick + forecast, kalkulator lot, & skenario.",
+            help="Kesimpulan cepat bahasa awam, peluang naik/turun, grafik prediksi, panduan titik beli/jual, & simulasi modal.",
         ),
         st.Page(
             "app_pages/backtest_seasonality.py",
-            title="Backtest & Musiman",
+            title="Akurasi & Pola Bulan",
             icon=":material/query_stats:",
             url_path="backtest-seasonality",
-            help="Evaluasi akurasi walk-forward backtesting tiap model dan deteksi pola musiman bulanan (heatmap & win-rate).",
+            help="Seberapa tepat tebakan model di masa lalu, kebiasaan saham per bulan (Jan–Des), & detail metodologi kuantitatif.",
         ),
         st.Page(
             "app_pages/technical_flow.py",
-            title="Teknikal & Makro",
+            title="Tren & Arus Uang",
             icon=":material/monitoring:",
             url_path="technical-macro",
-            help="Indikator RSI, MACD, Support/Resistance, deteksi akumulasi/distribusi volume, serta korelasi makro.",
+            help="Cek suhu harga (RSI), arah tren, belanja/jualan investor besar, lantai/atap harga, serta pengaruh ekonomi global.",
         ),
         st.Page(
             "app_pages/profile_news.py",
             title="Profil & Berita",
             icon=":material/newspaper:",
             url_path="profile-news",
-            help="Informasi pemilik/konglomerasi emiten, pembagian kepemilikan saham, insight bisnis, dan sentimen berita terkini.",
+            help="Siapa pemilik saham ini, pembagian kepemilikan, keunggulan bisnis, dan suasana berita terbaru.",
         ),
         st.Page(
             "app_pages/equity_research.py",
-            title="Equity Research",
+            title="Valuasi & Lomba",
             icon=":material/account_balance:",
             url_path="equity-research",
-            help="Laporan keuangan multi-tahun, DuPont ROE, perbandingan kompetitor, valuasi DCF/Earnings, Football Field chart, & ekspor laporan lomba.",
+            help="Apakah harga saham murah atau mahal, rapor keuangan, perbandingan pesaing, lab valuasi CAPM/DCF, & ekspor laporan lomba.",
         ),
         st.Page(
             "app_pages/watchlist_scanner.py",
-            title="Scanner",
+            title="Pencari Saham",
             icon=":material/radar:",
             url_path="watchlist-scanner",
-            help="Pindai beberapa saham sekaligus untuk membandingkan potensi upside, tingkat risiko, arus uang, & rekomendasi swing.",
+            help="Bandingkan beberapa saham sekaligus untuk melihat mana yang paling berpotensi dan aman.",
         ),
     ],
     position="top",

@@ -10,6 +10,8 @@ from src.backtest import run_walk_forward_backtest
 from src.charts import (
     build_candlestick_forecast_option,
     build_feature_importance_chart,
+    build_football_field_chart,
+    build_ownership_donut_option,
     build_scanner_upside_chart,
 )
 from src.data_loader import format_currency, normalize_ticker
@@ -439,3 +441,70 @@ def test_hurst_regime_and_verdict_coherence():
     )
     if dec["prob_up_pct"] >= 52.0:
         assert dec["verdict"] != "Rawan Koreksi / Hindari"
+
+
+def test_light_mode_chart_contrast_safety():
+    """Ensure all chart builders use crisp high-contrast Light Mode colors (no invisible white-on-white)."""
+    import json
+
+    df = _make_synthetic_ohlcv(260, seed=17)
+    feat = compute_technical_indicators(df)
+    sr = detect_support_resistance(feat)
+    fc = DriftBaselineModel().fit_predict(df, horizon=10)
+
+    candle_opt = build_candlestick_forecast_option(feat, fc, fc, {"Drift": fc}, sr)
+    candle_json = json.dumps(candle_opt)
+    assert "#0F172A" not in candle_json
+    assert candle_opt["tooltip"]["backgroundColor"] == "#FFFFFF"
+    assert candle_opt["tooltip"]["textStyle"]["color"] == "#101828"
+    assert candle_opt["legend"]["textStyle"]["color"] == "#232629"
+
+    donut_opt = build_ownership_donut_option(
+        {"controller_insider_pct": 55.0, "institutional_pct": 20.0, "public_float_pct": 25.0}
+    )
+    donut_json = json.dumps(donut_opt)
+    assert "#0B1120" not in donut_json
+    assert "#F1F5F9" not in donut_json
+    assert donut_opt["series"][0]["itemStyle"]["borderColor"] == "#FFFFFF"
+    assert donut_opt["series"][0]["label"]["color"] == "#232629"
+
+    ff_df = pd.DataFrame(
+        [
+            {"Method": "Residual Income", "Low": 9000.0, "Mid": 10000.0, "High": 11000.0},
+            {"Method": "Peer P/E", "Low": 8800.0, "Mid": 9600.0, "High": 10400.0},
+        ]
+    )
+    ff_spec = json.dumps(build_football_field_chart(ff_df, current_price=9500.0, blended_target=10100.0).to_dict())
+    assert "#F8FAFC" not in ff_spec
+    assert "#CBD5E1" not in ff_spec
+    assert "#101828" in ff_spec
+    assert '"background": "transparent"' in ff_spec
+
+
+def test_zero_em_dashes_and_seamless_white_theme_config():
+    """Ensure zero em-dash characters exist in app code and config.toml uses #FFFFFF base for clean charts."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    py_files = [root / "streamlit_app.py"] + list((root / "src").rglob("*.py")) + list((root / "app_pages").rglob("*.py"))
+    offenders = [
+        f"{p.relative_to(root)}:{i}"
+        for p in py_files
+        for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if "\u2014" in line
+    ]
+    assert not offenders, f"Found em-dash characters in: {offenders}"
+
+    cfg = (root / ".streamlit" / "config.toml").read_text(encoding="utf-8")
+    assert 'backgroundColor = "#FFFFFF"' in cfg
+    assert "Jersey 10" in cfg
+    assert "Manrope" in cfg
+
+    from src.ui_components import _PIXEL_ICON_GRIDS, PIXEL_ICON_KEYS, pixel_icon_uri
+
+    assert len(PIXEL_ICON_KEYS) >= 7
+    for key in PIXEL_ICON_KEYS:
+        grid = _PIXEL_ICON_GRIDS[key]
+        assert grid[0][0] == "." and grid[0][-1] == "."  # frameless silhouette, zero square border box
+        uri = pixel_icon_uri(key)
+        assert uri.startswith("data:image/png;base64,") and len(uri) > 120

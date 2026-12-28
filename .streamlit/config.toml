@@ -1,81 +1,83 @@
-# Equora Financial Dashboard Theme (Locked Dark Mode)
+# Equora Obscura 8-Bit Cloud-Paper Light Mode Theme (Jersey 10 Headings + Manrope Body)
 
 [theme]
-base = "dark"
-primaryColor = "#60A5FA"
-backgroundColor = "#0B1120"
-secondaryBackgroundColor = "#131C31"
-codeBackgroundColor = "#131C31"
-textColor = "#F1F5F9"
-linkColor = "#60A5FA"
-borderColor = "#24324D"
-codeTextColor = "#CBD5E1"
+base = "light"
+primaryColor = "#DF4712"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F9FE"
+codeBackgroundColor = "#EDF6FE"
+textColor = "#232629"
+linkColor = "#C23B0B"
+borderColor = "#C8DFF2"
+codeTextColor = "#101828"
 showWidgetBorder = true
 showSidebarBorder = true
-baseRadius = "8px"
-buttonRadius = "8px"
-paddingTop = "1rem"
-paddingBottom = "2rem"
+baseRadius = "10px"
+buttonRadius = "6px"
+paddingTop = "1.5rem"
+paddingBottom = "3rem"
 
-# Typography
-font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-headingFont = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
-codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
-baseFontSize = 14
+# Uniform Jersey 10 pixel headings (crisp 400 weight) paired with calm Manrope body/numerals
+font = "'Manrope':https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+headingFont = "'Jersey 10':https://fonts.googleapis.com/css2?family=Jersey+10&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
+baseFontSize = 15
 baseFontWeight = 400
 codeFontSize = "13px"
-headingFontSizes = ["26px", "20px", "17px", "15px", "14px", "12px"]
-headingFontWeights = [700, 600, 600, 600, 500, 500]
-metricValueFontSize = "1.5rem"
-metricValueFontWeight = 700
+headingFontSizes = ["42px", "34px", "28px", "24px", "20px", "18px"]
+headingFontWeights = [400, 400, 400, 400, 400, 400]
+metricValueFontSize = "1.55rem"
+metricValueFontWeight = 800
 linkUnderline = false
 
-# Semantic colors for financial indicators
-greenColor = "#34D399"
-redColor = "#F87171"
-yellowColor = "#FBBF24"
-orangeColor = "#FB923C"
-blueColor = "#60A5FA"
-violetColor = "#A78BFA"
-grayColor = "#94A3B8"
+# High-contrast, non-clashing semantic financial colors on light paper
+greenColor = "#047857"
+redColor = "#BE123C"
+yellowColor = "#B45309"
+orangeColor = "#DF4712"
+blueColor = "#1D4ED8"
+violetColor = "#6D28D9"
+grayColor = "#475467"
 
-# Chart colors
+# Chart palettes (high contrast on #FFFFFF cards)
 chartCategoricalColors = [
-    "#60A5FA",
-    "#34D399",
-    "#A78BFA",
-    "#F87171",
-    "#FBBF24",
-    "#38BDF8",
-    "#94A3B8",
-    "#FB923C",
+    "#1D4ED8",
+    "#059669",
+    "#DF4712",
+    "#6D28D9",
+    "#BE123C",
+    "#B45309",
+    "#0284C7",
+    "#475467",
 ]
 
 chartSequentialColors = [
-    "#0C4A6E",
-    "#075985",
-    "#0369A1",
-    "#0284C7",
-    "#0EA5E9",
-    "#38BDF8",
-    "#7DD3FC",
-    "#BAE6FD",
-    "#E0F2FE",
-    "#F0F9FF",
+    "#EFF6FF",
+    "#DBEAFE",
+    "#BFDBFE",
+    "#93C5FD",
+    "#60A5FA",
+    "#3B82F6",
+    "#2563EB",
+    "#1D4ED8",
+    "#1E40AF",
+    "#1E3A8A",
 ]
 
 # Dataframe styling
-dataframeBorderColor = "#24324D"
-dataframeHeaderBackgroundColor = "#131C31"
-dataframeHeaderTextColor = "#F8FAFC"
+dataframeBorderColor = "#C8DFF2"
+dataframeHeaderBackgroundColor = "#EFF7FE"
+dataframeHeaderTextColor = "#101828"
 
 [theme.sidebar]
-backgroundColor = "#090E1A"
-secondaryBackgroundColor = "#131C31"
-codeBackgroundColor = "#131C31"
-textColor = "#F1F5F9"
-borderColor = "#24324D"
-primaryColor = "#60A5FA"
+backgroundColor = "#F5FAFF"
+secondaryBackgroundColor = "#FFFFFF"
+codeBackgroundColor = "#EDF6FE"
+codeTextColor = "#101828"
+textColor = "#232629"
+borderColor = "#C8DFF2"
+primaryColor = "#DF4712"
+linkColor = "#C23B0B"
 paddingTop = "0.75rem"
 paddingBottom = "1.5rem"
 

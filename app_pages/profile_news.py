@@ -1,4 +1,4 @@
-"""Page 4: Company Profile, Ownership Breakdown ('Punya Siapa?') & Live News Sentiment Feed."""
+"""Page 4: Profil Perusahaan ('Punya Siapa?'), Pembagian Kepemilikan & Suasana Berita Terkini."""
 
 from __future__ import annotations
 
@@ -8,7 +8,12 @@ import streamlit as st
 from src.charts import build_ownership_donut_option
 from src.data_loader import format_currency
 from src.pipeline import get_active_analysis
-from src.ui_components import render_stock_header
+from src.ui_components import (
+    render_card_header,
+    render_obscura_footer,
+    render_pixel_cloud_divider,
+    render_stock_header,
+)
 
 res = get_active_analysis()
 ticker = res["ticker"]
@@ -18,66 +23,70 @@ fm = fund["metrics"]
 own = fund["ownership"]
 sentiment = res["sentiment_info"]
 
-render_stock_header(res, "Profil emiten, struktur kepemilikan saham, & sentimen berita", ":material/newspaper:")
+render_stock_header(
+    res,
+    "PROFIL & BERITA",
+    f"Kenali siapa pemilik utama {ticker}, bagaimana pembagian kepemilikan sahamnya, serta suasana berita pasar terbaru.",
+)
 
-# Numeric KPI Row — crisp values that never truncate
+# Ownership & Scale KPIs
 m1, m2, m3, m4 = st.columns(4)
-m1.metric(
-    "Kapitalisasi pasar",
-    format_currency(fm.get("market_cap"), curr, compact=True),
-    icon=":material/account_balance_wallet:",
-    border=True,
-    height="stretch",
-)
-m2.metric(
-    "Porsi pengendali / insider",
-    f"{own['controller_insider_pct']:.1f}%",
-    icon=":material/shield_person:",
-    border=True,
-    height="stretch",
-)
-m3.metric(
-    "Publik / free float",
-    f"{own['public_float_pct']:.1f}%",
-    icon=":material/groups:",
-    border=True,
-    height="stretch",
-)
-m4.metric(
-    "Dividend yield",
-    f"{fm['dividend_yield_pct']:.2f}%" if fm.get("dividend_yield_pct") is not None else "-",
-    icon=":material/payments:",
-    border=True,
-    height="stretch",
-)
+with m1.container(border=True, height="stretch", key="card_pn_kpi_1"):
+    st.metric(
+        "Nilai total perusahaan",
+        format_currency(fm.get("market_cap"), curr, compact=True),
+        help="Market Cap: total nilai seluruh lembar saham perusahaan di bursa saat ini.",
+        border=False,
+    )
+with m2.container(border=True, height="stretch", key="card_pn_kpi_2"):
+    st.metric(
+        "Porsi pemilik utama",
+        f"{own['controller_insider_pct']:.1f}%",
+        help="Persentase saham yang dipegang pemegang saham pengendali atau jajaran manajemen.",
+        border=False,
+    )
+with m3.container(border=True, height="stretch", key="card_pn_kpi_3"):
+    st.metric(
+        "Porsi masyarakat (Publik)",
+        f"{own['public_float_pct']:.1f}%",
+        help="Free float: porsi saham yang beredar dan diperjualbelikan bebas oleh investor publik.",
+        border=False,
+    )
+with m4.container(border=True, height="stretch", key="card_pn_kpi_4"):
+    st.metric(
+        "Bagi hasil dividen",
+        f"{fm['dividend_yield_pct']:.2f}%" if fm.get("dividend_yield_pct") is not None else "-",
+        help="Dividend Yield: perkiraan persentase uang tunai dividen tahunan dibanding harga saham.",
+        border=False,
+    )
 
-# Wrapping Company Identity & Highlights Card (never clipped like narrow metrics)
-with st.container(border=True):
-    st.subheader("Identitas emiten & pemilik utama", icon=":material/apartment:")
+# Company Identity & Highlights Card
+with st.container(border=True, key="card_pn_id"):
+    render_card_header("Perusahaan ini milik siapa & apa keunggulannya?", "building")
     id_table = {
         "Nama Perusahaan": fund["company_name"],
         "Grup / Pemilik Utama": fund["owner_group"],
         "Pemegang Saham Pengendali": fund["controller"],
-        "Sektor & Industri": f"{fund['sector']} — {fund['industry']}",
+        "Bidang Usaha": f"{fund['sector']} ({fund['industry']})",
         "Negara": fund["country"],
     }
     if fund.get("website"):
         id_table["Situs Resmi"] = f"[{fund['website']}]({fund['website']})"
     st.table(id_table, border="horizontal", alt=f"Identitas dan pemilik utama {ticker}")
 
-    st.markdown("**Insight kunci perusahaan:**")
+    st.markdown("**Fakta penting & keunggulan bisnis:**")
     for insight in fund.get("insights", []):
-        st.markdown(f"- :material/check_circle: {insight}")
+        st.markdown(f"- {insight}")
 
     if fund.get("summary"):
-        with st.expander("Deskripsi lengkap bisnis perusahaan", icon=":material/description:"):
+        with st.expander("Baca deskripsi lengkap profil bisnis perusahaan"):
             st.write(fund["summary"])
 
-# Ownership Breakdown ("Saham ini punya siapa?")
+# Ownership Breakdown Charts & Institutions
 col_own_chart, col_own_tbl = st.columns([1.0, 1.35])
 with col_own_chart:
-    with st.container(border=True, height="stretch"):
-        st.subheader("Pembagian kepemilikan saham", icon=":material/pie_chart:")
+    with st.container(border=True, height="stretch", key="card_pn_donut"):
+        render_card_header("Pembagian porsi kepemilikan")
         st.echarts_chart(
             build_ownership_donut_option(own),
             height=300,
@@ -86,8 +95,8 @@ with col_own_chart:
         st.caption(f"Sumber: {own['source_note']}. Angka referensi mengikuti keterbukaan informasi terbaru.")
 
 with col_own_tbl:
-    with st.container(border=True, height="stretch"):
-        st.subheader("Pemegang saham institusi terbesar", icon=":material/groups:")
+    with st.container(border=True, height="stretch", key="card_pn_inst"):
+        render_card_header("Investor institusi / reksa dana terbesar")
         if fund.get("institutional_holders"):
             ih_df = pd.DataFrame(fund["institutional_holders"]).copy()
             col_cfg = {}
@@ -98,7 +107,7 @@ with col_own_tbl:
                 ih_df["pctChange"] = pd.to_numeric(ih_df["pctChange"], errors="coerce") * 100.0
                 col_cfg["pctChange"] = st.column_config.NumberColumn("Perubahan (%)", format="%+.2f%%")
             if "Shares" in ih_df.columns:
-                col_cfg["Shares"] = st.column_config.NumberColumn("Saham", format="compact")
+                col_cfg["Shares"] = st.column_config.NumberColumn("Jumlah Saham", format="compact")
             if "Value" in ih_df.columns:
                 col_cfg["Value"] = st.column_config.NumberColumn("Nilai", format="compact")
             st.dataframe(
@@ -109,38 +118,54 @@ with col_own_tbl:
             )
         else:
             st.info(
-                "Rincian daftar reksa dana / institusi tidak dilaporkan terpisah oleh Yahoo Finance untuk emiten ini. "
-                "Lihat ringkasan pengendali utama pada kartu di atas."
+                "Daftar rinci reksa dana atau institusi tidak dilaporkan terpisah oleh Yahoo Finance untuk emiten ini. "
+                "Lihat informasi pengendali utama pada kartu di atas."
             )
 
+render_pixel_cloud_divider()
+
 # Live News & Sentiment Feed
-with st.container(border=True):
-    st.subheader("Berita terkini & analisis sentimen", icon=":material/breaking_news:")
+with st.container(border=True, key="card_pn_news"):
+    render_card_header("Suasana berita terkini")
+    mood_word = sentiment["overall_label"].split(" ")[0]
+    st.markdown(
+        f"Secara keseluruhan, suasana berita terbaru bernada **{sentiment['overall_label']}** "
+        f"({sentiment['bullish_count']} berita positif, {sentiment['neutral_count']} netral, dan "
+        f"{sentiment['bearish_count']} berita negatif)."
+    )
+
     n1, n2, n3, n4 = st.columns(4)
     n1.metric(
-        "Sentimen agregat",
+        "Skor suasana berita",
         f"{sentiment['aggregate_score']:+.2f}",
-        delta=sentiment["overall_label"].split(" ")[0],
+        delta=mood_word,
         delta_color=sentiment["badge_color"] if sentiment["badge_color"] in ("green", "red") else "off",
         delta_arrow="off",
-        border=True,
-        height="stretch",
+        help="Rentang -1.00 (sangat negatif) sampai +1.00 (sangat positif), dengan bobot lebih besar pada berita terbaru.",
+        border=False,
     )
-    n2.metric("Berita Bullish", str(sentiment["bullish_count"]), border=True, height="stretch")
-    n3.metric("Berita Netral", str(sentiment["neutral_count"]), border=True, height="stretch")
-    n4.metric("Berita Bearish", str(sentiment["bearish_count"]), border=True, height="stretch")
-    st.caption(f"Engine sentimen: {sentiment['engine_used']} • Confidence bobot waktu: {sentiment['confidence']:.2f}")
+    n2.metric("Berita positif", str(sentiment["bullish_count"]), border=False)
+    n3.metric("Berita netral", str(sentiment["neutral_count"]), border=False)
+    n4.metric("Berita negatif", str(sentiment["bearish_count"]), border=False)
+
+    st.caption(f"Mesin pembaca sentimen: {sentiment['engine_used']} • Tingkat keyakinan: {sentiment['confidence']:.2f}")
 
     if sentiment.get("ai_summary"):
-        st.info(sentiment["ai_summary"], title="Ringkasan sentimen Gemini AI", icon=":material/auto_awesome:")
+        st.info(sentiment["ai_summary"], title="Ringkasan sentimen Gemini AI")
 
     articles = sentiment.get("articles", [])
     if not articles:
         st.info("Belum ditemukan berita terbaru untuk kode saham ini (atau sedang offline).")
     else:
         filter_sent = st.segmented_control(
-            "Filter sentimen berita",
+            "Saring berita berdasarkan nada",
             options=["Semua", "Bullish", "Netral", "Bearish"],
+            format_func=lambda x: {
+                "Semua": "Semua",
+                "Bullish": "Positif",
+                "Netral": "Netral",
+                "Bearish": "Negatif",
+            }[x],
             default="Semua",
             key="news_sent_filter",
         )
@@ -150,7 +175,7 @@ with st.container(border=True):
                 [
                     {
                         "Tanggal": a["date_str"],
-                        "Sentimen": a["label"],
+                        "Nada": {"Bullish": "Positif", "Bearish": "Negatif"}.get(a["label"], a["label"]),
                         "Skor": a["score"],
                         "Judul Berita": a["title"],
                         "Sumber": a["source"],
@@ -170,4 +195,6 @@ with st.container(border=True):
                 alt=f"Daftar berita terbaru dan skor sentimen untuk {ticker}",
             )
         else:
-            st.caption(f"Tidak ada berita dengan kategori **{filter_sent}**.")
+            st.caption("Tidak ada berita pada kategori yang dipilih.")
+
+render_obscura_footer()

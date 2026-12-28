@@ -1,4 +1,4 @@
-"""Page 6: Multi-Stock Watchlist Scanner with visual ranking chart & quick jump."""
+"""Page 6: Pencari Saham (Multi-Stock Watchlist Scanner) dengan Ranking Visual & Lompat Cepat."""
 
 from __future__ import annotations
 
@@ -9,19 +9,32 @@ from src.charts import build_scanner_upside_chart
 from src.constants import SCANNER_WATCHLISTS
 from src.data_loader import normalize_ticker
 from src.pipeline import run_quick_scan_ticker
+from src.ui_components import (
+    inject_obscura_theme,
+    render_card_header,
+    render_obscura_footer,
+    render_section_intro,
+)
 
-st.title("Watchlist scanner", icon=":material/radar:")
-st.caption("Pindai beberapa saham sekaligus untuk meranking potensi kenaikan, risiko, sifat musiman, arus uang, & rekomendasi swing.")
+inject_obscura_theme()
 
-with st.container(border=True):
+render_section_intro(
+    "PENCARI SAHAM OTOMATIS",
+    "Bandingkan Banyak Saham",
+    "Sekaligus",
+    "Pilih daftar saham populer atau ketik kode saham incaran Anda. Equora langsung meranking potensi naik, risiko, dan rekomendasinya.",
+)
+
+with st.container(border=True, key="card_sc_ctrl"):
+    render_card_header("Pengaturan pemindaian daftar saham", "radar")
     c1, c2 = st.columns([1.4, 1.0])
     group_name = c1.selectbox(
-        "Pilih daftar watchlist",
+        "Pilih daftar saham untuk dipindai",
         options=list(SCANNER_WATCHLISTS.keys()) + ["Kustom (ketik sendiri)"],
         key="scanner_group",
     )
     scan_horizon = c2.segmented_control(
-        "Horizon pemindaian",
+        "Prediksi berapa hari kerja?",
         options=[10, 20, 30],
         format_func=lambda x: f"{x}H",
         default=20,
@@ -45,18 +58,17 @@ with st.container(border=True):
         st.caption(f"Daftar emiten ({len(tickers_to_scan)}): {', '.join(tickers_to_scan)}")
 
     scan_btn = st.button(
-        "Jalankan pemindaian watchlist",
+        "Mulai pindai daftar saham",
         type="primary",
-        icon=":material/play_arrow:",
         width="content",
     )
 
 if scan_btn and tickers_to_scan:
     results: list[dict] = []
-    progress = st.progress(0.0, text="Memulai pemindaian watchlist...")
+    progress = st.progress(0.0, text="Memulai pemindaian daftar saham...")
     h_val = int(scan_horizon or 20)
     for idx, sym in enumerate(tickers_to_scan, start=1):
-        progress.progress(idx / len(tickers_to_scan), text=f"Memindai {sym} ({idx}/{len(tickers_to_scan)})...")
+        progress.progress(idx / len(tickers_to_scan), text=f"Memeriksa {sym} ({idx}/{len(tickers_to_scan)})...")
         row = run_quick_scan_ticker(sym, horizon=h_val)
         if row is not None:
             results.append(row)
@@ -74,48 +86,50 @@ if saved_results:
 
     if last_grp != group_name or last_h != int(scan_horizon or 20):
         st.caption(
-            f":material/info: Menampilkan hasil terakhir (**{last_grp}**, {last_h}H). "
-            "Klik **Jalankan pemindaian watchlist** untuk memperbarui sesuai pilihan baru."
+            f"Menampilkan hasil terakhir (**{last_grp}**, {last_h}H). "
+            "Klik **Mulai pindai daftar saham** untuk memperbarui sesuai pilihan baru."
         )
 
-    # 4-card Scanner Summary Row
+    # 4-card Paper-White Summary Row
     top_row = scan_df.iloc[0]
     avg_upside = float(scan_df["Potensi (%)"].mean())
-    buy_cnt = int((scan_df["Keputusan"].isin(["Layak Swing Buy", "Accumulate"])).sum())
-    s1, s2, s3, s4 = st.columns(4)
-    s1.metric("Emiten dipindai", str(len(scan_df)), border=True, height="stretch")
-    s2.metric(
-        "Top pick potensi",
-        str(top_row["Ticker"]),
-        delta=f"{float(top_row['Potensi (%)']):+.2f}%",
-        border=True,
-        height="stretch",
-    )
-    s3.metric(
-        "Rata-rata potensi",
-        f"{avg_upside:+.2f}%",
-        border=True,
-        height="stretch",
-    )
-    s4.metric(
-        "Kandidat beli / accum.",
-        f"{buy_cnt} / {len(scan_df)}",
-        border=True,
-        height="stretch",
-    )
+    buy_cnt = int((scan_df["Keputusan"].isin(["Layak Swing Buy", "Accumulate", "Accumulate on Weakness"])).sum())
 
-    with st.container(border=True):
-        st.subheader(
-            f"Perbandingan potensi return ({last_grp} • {last_h}H)",
-            icon=":material/bar_chart:",
+    s1, s2, s3, s4 = st.columns(4)
+    with s1.container(border=True, height="stretch", key="card_sc_kpi_1"):
+        st.metric("Saham diperiksa", str(len(scan_df)), border=False)
+    with s2.container(border=True, height="stretch", key="card_sc_kpi_2"):
+        st.metric(
+            "Potensi tertinggi",
+            str(top_row["Ticker"]),
+            delta=f"{float(top_row['Potensi (%)']):+.2f}%",
+            border=False,
+        )
+    with s3.container(border=True, height="stretch", key="card_sc_kpi_3"):
+        st.metric(
+            "Rata-rata potensi",
+            f"{avg_upside:+.2f}%",
+            border=False,
+        )
+    with s4.container(border=True, height="stretch", key="card_sc_kpi_4"):
+        st.metric(
+            "Kandidat layak pantau",
+            f"{buy_cnt} / {len(scan_df)}",
+            border=False,
+        )
+
+    with st.container(border=True, key="card_sc_chart"):
+        render_card_header(
+            f"Perbandingan perkiraan potensi ({last_grp} • {last_h}H)",
+            subtitle="Batang hijau ke kanan = diperkirakan berpeluang naik • Batang merah ke kiri = diperkirakan berisiko turun.",
         )
         st.altair_chart(
             build_scanner_upside_chart(scan_df),
             alt="Grafik perbandingan potensi return forecast antar saham dalam watchlist",
         )
 
-    with st.container(border=True):
-        st.subheader(f"Hasil ranking watchlist ({len(scan_df)} emiten)", icon=":material/sort:")
+    with st.container(border=True, key="card_sc_tbl"):
+        render_card_header(f"Peringkat hasil pemindaian ({len(scan_df)} saham)")
         st.dataframe(
             scan_df,
             hide_index=True,
@@ -133,15 +147,17 @@ if saved_results:
         # Quick jump to load scanned ticker into full dashboard
         col_pick, col_go = st.columns([2, 1], vertical_alignment="bottom")
         chosen_sym = col_pick.selectbox(
-            "Buka analisis lengkap untuk emiten",
+            "Pilih saham untuk dibuka analisis lengkapnya",
             options=scan_df["Ticker"].tolist(),
             key="scanner_open_sym",
         )
-        if col_go.button("Muat di sidebar", icon=":material/open_in_new:", width="stretch"):
+        if col_go.button("Buka analisis lengkap saham ini", width="stretch"):
             st.session_state["pending_ticker_switch"] = chosen_sym
             st.rerun()
 else:
-    st.info(
-        "Pilih watchlist di atas lalu klik **Jalankan pemindaian watchlist** untuk melihat perbandingan cepat seluruh saham.",
-        icon=":material/radar:",
-    )
+    with st.container(border=True, key="card_sc_empty"):
+        st.info(
+            "Pilih kelompok saham di atas lalu klik **Mulai pindai daftar saham** untuk melihat perbandingan cepat seluruh emiten."
+        )
+
+render_obscura_footer()

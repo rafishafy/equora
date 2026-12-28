@@ -190,7 +190,7 @@ def compute_dupont_analysis(fundamentals: dict[str, Any]) -> dict[str, Any]:
     if npm_v >= 18.0 and em_v <= 3.0:
         diag = (
             f"ROE tahun {latest['Tahun']} ({roe_v:.1f}%) terutama ditopang **margin laba bersih tebal ({npm_v:.1f}%)** "
-            f"dengan leverage terkendali ({em_v:.2f}x) — profil kualitas bisnis yang kuat."
+            f"dengan leverage terkendali ({em_v:.2f}x), mencerminkan kualitas bisnis yang kuat."
         )
     elif em_v >= 5.0:
         diag = (
@@ -233,7 +233,7 @@ def compute_capm_wacc(
     if is_fin:
         disc = float(np.clip(ke, 7.0, 17.5))
         return {
-            "mode": "CAPM Cost of Equity (Ke — Perbankan/Keuangan)",
+            "mode": "CAPM Cost of Equity (Ke Perbankan/Keuangan)",
             "rf_pct": rf,
             "erp_pct": erp,
             "beta": round(beta, 2),
@@ -791,7 +791,7 @@ def generate_research_report_exports(
             f"(Rf {capm_info['rf_pct']:.2f}%, Beta {capm_info['beta']:.2f}x, ERP {capm_info['erp_pct']:.2f}%, Ke {capm_info['ke_pct']:.2f}%)"
         )
 
-    md_report = f"""# Equity Research Summary: {ticker} — {name}
+    md_report = f"""# Equity Research Summary: {name} ({ticker})
 
 **Institutional Rating (12M):** `{valuation['rating']}` | **Blended 12M Target:** {_fmt(valuation['blended_target'])} ({valuation['blended_upside_pct']:+.2f}%)  
 **Swing Verdict ({horizon}H):** `{decision['verdict']}` | **Tingkat Risiko:** `{decision['risk_level']}` ({decision['risk_score']}/100)  
@@ -852,7 +852,7 @@ def generate_research_report_exports(
 <html lang="id">
 <head>
 <meta charset="utf-8" />
-<title>Equity Research Report — {html.escape(ticker)}</title>
+<title>Equity Research Report | {html.escape(ticker)}</title>
 <style>
   body {{ font-family: 'Segoe UI', Inter, Arial, sans-serif; color: #0f172a; margin: 26px auto; max-width: 920px; line-height: 1.5; }}
   .header {{ border-bottom: 3px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }}
@@ -875,7 +875,7 @@ def generate_research_report_exports(
 <body>
   <div class="header">
     <div>
-      <p class="title">{html.escape(ticker)} — {html.escape(name)}</p>
+      <p class="title">{html.escape(name)} ({html.escape(ticker)})</p>
       <p class="sub">{html.escape(fundamentals['sector'])} • {html.escape(fundamentals['owner_group'])} • Swing Horizon {horizon}H</p>
     </div>
     <div class="badge">{html.escape(valuation['rating'])} • 12M TP {html.escape(_fmt(valuation['blended_target']))}</div>
@@ -906,7 +906,7 @@ def generate_research_report_exports(
   {sens_table_html}
 
   <div class="footer">
-    Dibuat dengan Equora — Forecast &amp; Equity Research Intelligence Suite. Gunakan <strong>Ctrl+P &rarr; Save as PDF</strong> untuk ekspor PDF laporan lomba. Bukan saran investasi berlisensi.
+    Dibuat dengan Equora (Forecast &amp; Equity Research Intelligence Suite). Gunakan <strong>Ctrl+P &rarr; Save as PDF</strong> untuk ekspor PDF laporan lomba. Bukan saran investasi berlisensi.
   </div>
 </body>
 </html>"""
