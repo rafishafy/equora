@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 from functools import lru_cache
 import html
+import re
 import struct
 from typing import Any
 import zlib
@@ -711,9 +712,22 @@ def hl(text: str, tone: str = "ink") -> str:
     return f'<span class="equora-hl-{valid_tone}">{html.escape(str(text))}</span>'
 
 
+_MD_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+
+
+def format_insight_html(content: str) -> str:
+    """Convert any inline Markdown **bold** markers into crisp HTML bold spans."""
+    return _MD_BOLD_RE.sub(r'<span class="equora-hl-ink">\1</span>', content)
+
+
+def escape_md_inline(text: str) -> str:
+    """Escape raw text for HTML and convert any **bold** markers into bold spans."""
+    return format_insight_html(html.escape(str(text)))
+
+
 def render_insight_paragraph(html_content: str) -> None:
     """Render a clean Manrope insight paragraph containing semantic hl(...) spans."""
-    st.html(f'<p class="equora-insight-p">{html_content}</p>')
+    st.html(f'<p class="equora-insight-p">{format_insight_html(html_content)}</p>')
 
 
 def friendly_verdict(verdict: str) -> tuple[str, str]:

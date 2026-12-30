@@ -8,6 +8,7 @@ from src.charts import build_cmf_volume_option, build_macd_option, build_rsi_opt
 from src.data_loader import format_currency
 from src.pipeline import get_active_analysis
 from src.ui_components import (
+    escape_md_inline,
     hl,
     render_card_header,
     render_insight_paragraph,
@@ -124,7 +125,7 @@ with st.container(border=True, key="card_tf_flow"):
     render_insight_paragraph(
         f"Status utama: {hl(flow['status'], flow_tone)} &bull; "
         f"Skor arus uang CMF-20: {hl(cmf_txt, 'blue')}. "
-        f"{flow['explanation']}"
+        f"{escape_md_inline(flow['explanation'])}"
     )
 
     f1, f2, f3, f4 = st.columns(4)
@@ -220,7 +221,7 @@ with mac_col:
             st.badge(f"{macro['benchmark_label']}: {macro['regime']}", color=macro["regime_color"])
             if macro["beta"] is not None:
                 st.badge(f"Sensitivitas pasar (Beta): {macro['beta']:.2f}x", color="blue")
-        render_insight_paragraph(macro["regime_detail"])
+        render_insight_paragraph(escape_md_inline(macro["regime_detail"]))
         st.caption(
             "Korelasi mendekati +1.00 = bergerak searah • Mendekati -1.00 = bergerak berlawanan • Dekat 0 = tidak terlalu berkaitan."
         )

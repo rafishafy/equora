@@ -500,7 +500,14 @@ def test_zero_em_dashes_and_seamless_white_theme_config():
     assert "Jersey 10" in cfg
     assert "Manrope" in cfg
 
-    from src.ui_components import _PIXEL_ICON_GRIDS, PIXEL_ICON_KEYS, hl, pixel_icon_uri
+    from src.ui_components import (
+        _PIXEL_ICON_GRIDS,
+        PIXEL_ICON_KEYS,
+        escape_md_inline,
+        format_insight_html,
+        hl,
+        pixel_icon_uri,
+    )
 
     assert len(PIXEL_ICON_KEYS) >= 7
     for key in PIXEL_ICON_KEYS:
@@ -511,5 +518,9 @@ def test_zero_em_dashes_and_seamless_white_theme_config():
 
     assert "equora-hl-green" in hl("Layak Beli", "green")
     assert "&amp;" in hl("A & B", "blue")
+    formatted = format_insight_html("Pola **Lemah** dan **Tren & Momentum**")
+    assert "**" not in formatted and '<span class="equora-hl-ink">Lemah</span>' in formatted
+    escaped_md = escape_md_inline("Model **Tren & Momentum** (<0.1)")
+    assert "**" not in escaped_md and "&amp;" in escaped_md and "&lt;0.1" in escaped_md
     assert "Equora Research" in (root / "streamlit_app.py").read_text(encoding="utf-8")
     assert "Equora Research" in (root / "src" / "ui_components.py").read_text(encoding="utf-8")

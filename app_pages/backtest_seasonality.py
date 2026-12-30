@@ -12,6 +12,7 @@ from src.charts import (
 )
 from src.pipeline import get_active_analysis
 from src.ui_components import (
+    escape_md_inline,
     hl,
     render_card_header,
     render_insight_paragraph,
@@ -138,7 +139,7 @@ with st.container(border=True, key="card_bt_seas_intro"):
     render_insight_paragraph(
         f"Bulan terbaik secara historis: {hl(best_txt, 'green')} &bull; "
         f"Bulan paling sering koreksi: {hl(worst_txt, 'red')}. "
-        f"{seas['summary']}"
+        f"{escape_md_inline(seas['summary'])}"
     )
 
 col_b, col_h = st.columns(2)
